@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "title": "Welcome to your to-do list app!",
+    "completed": true,
+    "created_at": "2026-11-12 01:40"
+  },
+  {
+    "id": 2,
+    "title": "Click this checkbox to test marking a task completed",
+    "completed": true,
+    "created_at": "2026-11-12 01:41"
+  },
+  {
+    "id": 1794476755670,
+    "title": "Finish Bus finanace reading",
+    "completed": true,
+    "created_at": "2026-11-12 01:45"
+  },
+  {
+    "id": 1794476771822,
+    "title": "study for 1 hour",
+    "completed": false,
+    "created_at": "2026-11-12 01:46"
+  },
+  {
+    "id": 1794477395969,
+    "title": "read book",
+    "completed": false,
+    "created_at": "2026-11-12 01:56"
+  }
+]

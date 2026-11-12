@@ -21,3 +21,7 @@ Thumbs.db
 
 # local Claude settings
 .claude/settings.local.json
+
+# temporary accidental path
+labs/lab-01/mkdir*
+
