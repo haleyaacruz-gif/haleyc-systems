@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Problem Tracker</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #ffffff;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    button.btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .list-header h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      background: #e2e8f0;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+
+    .problem-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .problem-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .problem-content {
+      flex: 1;
+    }
+
+    .problem-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .problem-desc {
+      font-size: 0.925rem;
+      color: #334155;
+      white-space: pre-wrap;
+      margin-bottom: 8px;
+    }
+
+    .problem-date {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .btn-delete {
+      background: transparent;
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-delete:hover {
+      background: #fee2e2;
+      border-color: var(--danger);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Problem Tracker</h1>
+      <p class="subtitle">Track problems and pain points you notice throughout the day.</p>
+    </header>
+
+    <!-- Form to add a new problem -->
+    <section class="card">
+      <form id="problemForm">
+        <div class="form-group">
+          <label for="title">Problem Title *</label>
+          <input 
+            type="text" 
+            id="title" 
+            name="title" 
+            placeholder="e.g., Campus printer ran out of paper" 
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea 
+            id="description" 
+            name="description" 
+            placeholder="Add details about what happened, context, or why it was an issue..."
+          ></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary">Add Problem</button>
+      </form>
+    </section>
+
+    <!-- Problem list display -->
+    <section>
+      <div class="list-header">
+        <h2>Logged Problems</h2>
+        <span class="badge" id="countBadge">0</span>
+      </div>
+
+      <div id="problemContainer">
+        <!-- Rendered items or empty state will be placed here -->
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Storage key for localStorage
+    const STORAGE_KEY = 'daily_problems';
+
+    // DOM Elements
+    const form = document.getElementById('problemForm');
+    const titleInput = document.getElementById('title');
+    const descInput = document.getElementById('description');
+    const problemContainer = document.getElementById('problemContainer');
+    const countBadge = document.getElementById('countBadge');
+
+    // Retrieve problems array from localStorage
+    function getProblems() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (!stored) return [];
+      try {
+        return JSON.parse(stored);
+      } catch (e) {
+        console.error('Failed to parse problems from localStorage', e);
+        return [];
+      }
+    }
+
+    // Save problems array to localStorage
+    function saveProblems(problems) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(problems));
+    }
+
+    // Format timestamp into human-readable string
+    function formatDate(isoString) {
+      const date = new Date(isoString);
+      return date.toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+
+    // Render the problems list on screen
+    function renderProblems() {
+      const problems = getProblems();
+      countBadge.textContent = problems.length;
+
+      if (problems.length === 0) {
+        problemContainer.innerHTML = `
+          <div class="empty-state">
+            No problems recorded yet. Add your first one using the form above!
+          </div>
+        `;
+        return;
+      }
+
+      // Build problem list HTML
+      const listEl = document.createElement('ul');
+      listEl.className = 'problem-list';
+
+      problems.forEach(problem => {
+        const itemEl = document.createElement('li');
+        itemEl.className = 'problem-item';
+
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'problem-content';
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'problem-title';
+        titleEl.textContent = problem.title;
+
+        contentDiv.appendChild(titleEl);
+
+        if (problem.description && problem.description.trim() !== '') {
+          const descEl = document.createElement('p');
+          descEl.className = 'problem-desc';
+          descEl.textContent = problem.description;
+          contentDiv.appendChild(descEl);
+        }
+
+        const dateEl = document.createElement('div');
+        dateEl.className = 'problem-date';
+        dateEl.textContent = `Logged on: ${formatDate(problem.createdAt)}`;
+        contentDiv.appendChild(dateEl);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'btn-delete';
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.onclick = () => deleteProblem(problem.id);
+
+        itemEl.appendChild(contentDiv);
+        itemEl.appendChild(deleteBtn);
+        listEl.appendChild(itemEl);
+      });
+
+      problemContainer.innerHTML = '';
+      problemContainer.appendChild(listEl);
+    }
+
+    // Add a new problem
+    function addProblem(title, description) {
+      const problems = getProblems();
+      const newProblem = {
+        id: Date.now().toString(),
+        title: title.trim(),
+        description: description.trim(),
+        createdAt: new Date().toISOString()
+      };
+
+      // Add to beginning of array so newest appears at the top
+      problems.unshift(newProblem);
+      saveProblems(problems);
+      renderProblems();
+    }
+
+    // Delete a problem by ID
+    function deleteProblem(id) {
+      const problems = getProblems().filter(item => item.id !== id);
+      saveProblems(problems);
+      renderProblems();
+    }
+
+    // Handle form submit
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = titleInput.value;
+      const description = descInput.value;
+
+      if (!title.trim()) return;
+
+      addProblem(title, description);
+
+      // Reset the form
+      form.reset();
+      titleInput.focus();
+    });
+
+    // Initial render on page load
+    renderProblems();
+  </script>
+</body>
+</html>
