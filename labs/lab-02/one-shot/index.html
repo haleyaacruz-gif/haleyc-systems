@@ -771,7 +771,7 @@
             <div class="card-footer">
               <div class="card-meta">
                 <span><strong>Assignee:</strong> ${escapeHtml(item.assignee || 'Unassigned')}</span>
-                <span><strong>Reported:</strong> ${formatDate(item.createdAt)}</span>
+                <span><strong>Captured:</strong> ${formatDate(item.createdAt)}</span>
               </div>
               <div class="card-actions">
                 <select class="select-field btn-sm" onchange="quickUpdateStatus('${item.id}', this.value)" title="Change Status">

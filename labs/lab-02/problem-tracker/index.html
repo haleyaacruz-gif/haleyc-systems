@@ -76,6 +76,7 @@
     }
 
     input[type="text"],
+    select,
     textarea {
       width: 100%;
       padding: 10px 12px;
@@ -89,6 +90,7 @@
     }
 
     input[type="text"]:focus,
+    select:focus,
     textarea:focus {
       outline: none;
       border-color: var(--primary);
@@ -114,6 +116,30 @@
 
     button.btn-primary:hover {
       background: var(--primary-hover);
+    }
+
+    button.btn-secondary {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button.btn-secondary:hover {
+      background: #f1f5f9;
+      color: var(--text);
+      border-color: #cbd5e1;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
     }
 
     .list-header {
@@ -174,9 +200,88 @@
       margin-bottom: 8px;
     }
 
+    .problem-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .badge-frequency {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.725rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .freq-daily {
+      background-color: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .freq-weekly {
+      background-color: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .freq-monthly {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .freq-rarely {
+      background-color: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+
     .problem-date {
-      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
       color: var(--text-muted);
+      background-color: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .problem-date svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .btn-edit {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-edit:hover {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
     }
 
     .btn-delete {
@@ -193,6 +298,12 @@
     .btn-delete:hover {
       background: #fee2e2;
       border-color: var(--danger);
+    }
+
+    .problem-item.is-editing {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+      background-color: #f8faff;
     }
 
     .empty-state {
@@ -213,9 +324,11 @@
       <p class="subtitle">Track problems and pain points you notice throughout the day.</p>
     </header>
 
-    <!-- Form to add a new problem -->
-    <section class="card">
+    <!-- Form to add or edit a problem -->
+    <section class="card" id="formCard">
+      <h2 id="formTitle" style="font-size: 1.15rem; font-weight: 600; margin-bottom: 16px;">Add a Problem</h2>
       <form id="problemForm">
+        <input type="hidden" id="editingId" value="">
         <div class="form-group">
           <label for="title">Problem Title *</label>
           <input 
@@ -236,7 +349,20 @@
           ></textarea>
         </div>
 
-        <button type="submit" class="btn-primary">Add Problem</button>
+        <div class="form-group">
+          <label for="frequency">Frequency (How often does this happen?) *</label>
+          <select id="frequency" name="frequency" required>
+            <option value="Daily">Daily</option>
+            <option value="Weekly" selected>Weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Rarely">Rarely</option>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="submitBtn" class="btn-primary">Add Problem</button>
+          <button type="button" id="cancelBtn" class="btn-secondary" style="display: none;" onclick="cancelEdit()">Cancel Edit</button>
+        </div>
       </form>
     </section>
 
@@ -259,8 +385,13 @@
 
     // DOM Elements
     const form = document.getElementById('problemForm');
+    const formTitle = document.getElementById('formTitle');
+    const editingIdInput = document.getElementById('editingId');
     const titleInput = document.getElementById('title');
     const descInput = document.getElementById('description');
+    const freqInput = document.getElementById('frequency');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
     const problemContainer = document.getElementById('problemContainer');
     const countBadge = document.getElementById('countBadge');
 
@@ -269,7 +400,21 @@
       const stored = localStorage.getItem(STORAGE_KEY);
       if (!stored) return [];
       try {
-        return JSON.parse(stored);
+        const parsed = JSON.parse(stored);
+        // Ensure any existing problem without a timestamp or frequency gets default values
+        let updated = false;
+        parsed.forEach(item => {
+          if (!item.createdAt) {
+            item.createdAt = new Date().toISOString();
+            updated = true;
+          }
+          if (!item.frequency) {
+            item.frequency = 'Weekly';
+            updated = true;
+          }
+        });
+        if (updated) saveProblems(parsed);
+        return parsed;
       } catch (e) {
         console.error('Failed to parse problems from localStorage', e);
         return [];
@@ -281,16 +426,22 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(problems));
     }
 
-    // Format timestamp into human-readable string
-    function formatDate(isoString) {
+    // Format timestamp into human-readable string (e.g., "Nov 16, 2026 at 11:45 PM")
+    function formatTimestamp(isoString) {
+      if (!isoString) return 'Date unknown';
       const date = new Date(isoString);
-      return date.toLocaleDateString(undefined, {
+      if (isNaN(date.getTime())) return 'Date unknown';
+
+      const datePart = date.toLocaleDateString(undefined, {
         month: 'short',
         day: 'numeric',
-        year: 'numeric',
+        year: 'numeric'
+      });
+      const timePart = date.toLocaleTimeString(undefined, {
         hour: 'numeric',
         minute: '2-digit'
       });
+      return `${datePart} at ${timePart}`;
     }
 
     // Render the problems list on screen
@@ -314,6 +465,9 @@
       problems.forEach(problem => {
         const itemEl = document.createElement('li');
         itemEl.className = 'problem-item';
+        if (editingIdInput.value === problem.id) {
+          itemEl.classList.add('is-editing');
+        }
 
         const contentDiv = document.createElement('div');
         contentDiv.className = 'problem-content';
@@ -331,18 +485,48 @@
           contentDiv.appendChild(descEl);
         }
 
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'problem-meta';
+
+        const freqBadge = document.createElement('span');
+        const freqValue = problem.frequency || 'Weekly';
+        freqBadge.className = `badge-frequency freq-${freqValue.toLowerCase()}`;
+        freqBadge.textContent = freqValue;
+        metaDiv.appendChild(freqBadge);
+
         const dateEl = document.createElement('div');
         dateEl.className = 'problem-date';
-        dateEl.textContent = `Logged on: ${formatDate(problem.createdAt)}`;
-        contentDiv.appendChild(dateEl);
+        dateEl.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Captured: ${formatTimestamp(problem.createdAt)}</span>
+        `;
+        metaDiv.appendChild(dateEl);
+
+        contentDiv.appendChild(metaDiv);
+
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'card-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn-edit';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = () => startEdit(problem.id);
 
         const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
         deleteBtn.className = 'btn-delete';
         deleteBtn.textContent = 'Delete';
         deleteBtn.onclick = () => deleteProblem(problem.id);
 
+        actionsDiv.appendChild(editBtn);
+        actionsDiv.appendChild(deleteBtn);
+
         itemEl.appendChild(contentDiv);
-        itemEl.appendChild(deleteBtn);
+        itemEl.appendChild(actionsDiv);
         listEl.appendChild(itemEl);
       });
 
@@ -351,12 +535,13 @@
     }
 
     // Add a new problem
-    function addProblem(title, description) {
+    function addProblem(title, description, frequency) {
       const problems = getProblems();
       const newProblem = {
         id: Date.now().toString(),
         title: title.trim(),
         description: description.trim(),
+        frequency: frequency || 'Weekly',
         createdAt: new Date().toISOString()
       };
 
@@ -366,26 +551,84 @@
       renderProblems();
     }
 
+    // Start editing an existing problem
+    function startEdit(id) {
+      const problems = getProblems();
+      const problem = problems.find(item => item.id === id);
+      if (!problem) return;
+
+      editingIdInput.value = problem.id;
+      titleInput.value = problem.title;
+      descInput.value = problem.description || '';
+      freqInput.value = problem.frequency || 'Weekly';
+
+      formTitle.textContent = 'Edit Problem';
+      submitBtn.textContent = 'Save Changes';
+      cancelBtn.style.display = 'inline-block';
+
+      // Re-render to highlight active editing card
+      renderProblems();
+
+      // Scroll smoothly to form and focus
+      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth' });
+      titleInput.focus();
+    }
+
+    // Cancel current edit mode
+    function cancelEdit() {
+      editingIdInput.value = '';
+      form.reset();
+      formTitle.textContent = 'Add a Problem';
+      submitBtn.textContent = 'Add Problem';
+      cancelBtn.style.display = 'none';
+      renderProblems();
+    }
+
+    // Update an existing problem (keeps original id and createdAt timestamp intact)
+    function updateProblem(id, title, description, frequency) {
+      const problems = getProblems();
+      const index = problems.findIndex(item => item.id === id);
+      if (index !== -1) {
+        problems[index] = {
+          ...problems[index],
+          title: title.trim(),
+          description: description.trim(),
+          frequency: frequency || 'Weekly',
+          updatedAt: new Date().toISOString()
+        };
+        saveProblems(problems);
+      }
+      cancelEdit();
+    }
+
     // Delete a problem by ID
     function deleteProblem(id) {
+      // If currently editing this item, reset the form
+      if (editingIdInput.value === id) {
+        cancelEdit();
+      }
       const problems = getProblems().filter(item => item.id !== id);
       saveProblems(problems);
       renderProblems();
     }
 
-    // Handle form submit
+    // Handle form submit (handles both Add and Edit modes)
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const title = titleInput.value;
       const description = descInput.value;
+      const frequency = freqInput.value;
+      const editingId = editingIdInput.value;
 
       if (!title.trim()) return;
 
-      addProblem(title, description);
-
-      // Reset the form
-      form.reset();
-      titleInput.focus();
+      if (editingId) {
+        updateProblem(editingId, title, description, frequency);
+      } else {
+        addProblem(title, description, frequency);
+        form.reset();
+        titleInput.focus();
+      }
     });
 
     // Initial render on page load

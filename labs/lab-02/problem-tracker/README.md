@@ -6,7 +6,9 @@ A simple client-side problem tracking web application built with plain HTML, CSS
 
 ## Features
 
-- **Add Problems**: Input a problem title and an optional description with context.
+- **Add Problems**: Input a problem title, optional description, and frequency rating.
+- **Edit Problems**: Click "Edit" on any problem card to load its details into the form, adjust title, description, or frequency, and save changes while preserving the original capture timestamp.
+- **Frequency Rating**: Rate how often each issue occurs (Daily, Weekly, Monthly, Rarely) using a dropdown menu, displayed as color-coded badges on cards.
 - **View Problems List**: Displays all recorded problems in reverse chronological order (newest first), along with a count badge.
 - **Date & Time Logging**: Automatically records and formats the timestamp when a problem is added.
 - **Delete Problems**: Remove problems from the list anytime.
