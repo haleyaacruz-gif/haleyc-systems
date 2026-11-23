@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mockup 3: Course-Based Layout — Problem Tracker</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0284c7;
+      --primary-light: #e0f2fe;
+      --danger: #ef4444;
+      --danger-light: #fef2f2;
+      --warning: #f59e0b;
+      --warning-light: #fffbeb;
+      --success: #10b981;
+      --success-light: #ecfdf5;
+
+      /* Course Theme Accents */
+      --cpsc-color: #2563eb;
+      --cpsc-bg: #eff6ff;
+      --math-color: #7c3aed;
+      --math-bg: #f5f3ff;
+      --engl-color: #059669;
+      --engl-bg: #ecfdf5;
+      --bfin-color: #d97706;
+      --bfin-bg: #fffbeb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding: 32px 24px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Header Bar */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      padding: 20px 28px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .brand-title h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .brand-title p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .term-pill {
+      background: #f1f5f9;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .btn-new-course {
+      background: #0f172a;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Course Grid */
+    .courses-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .courses-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Course Card Column */
+    .course-card {
+      background: white;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      overflow: hidden;
+    }
+
+    .course-card-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .course-card.cpsc .course-card-header { border-top: 5px solid var(--cpsc-color); }
+    .course-card.math .course-card-header { border-top: 5px solid var(--math-color); }
+    .course-card.engl .course-card-header { border-top: 5px solid var(--engl-color); }
+    .course-card.bfin .course-card-header { border-top: 5px solid var(--bfin-color); }
+
+    .course-title-block h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .course-title-block p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .course-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 12px;
+      text-transform: uppercase;
+    }
+
+    .course-card.cpsc .course-badge { background: var(--cpsc-bg); color: var(--cpsc-color); }
+    .course-card.math .course-badge { background: var(--math-bg); color: var(--math-color); }
+    .course-card.engl .course-badge { background: var(--engl-bg); color: var(--engl-color); }
+    .course-card.bfin .course-badge { background: var(--bfin-bg); color: var(--bfin-color); }
+
+    /* Course Progress Meter */
+    .course-progress {
+      padding: 12px 24px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .course-meter {
+      width: 120px;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .course-meter-bar {
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .cpsc .course-meter-bar { width: 75%; background: var(--cpsc-color); }
+    .math .course-meter-bar { width: 40%; background: var(--math-color); }
+    .engl .course-meter-bar { width: 50%; background: var(--engl-color); }
+    .bfin .course-meter-bar { width: 90%; background: var(--bfin-color); }
+
+    /* Assignments in Course */
+    .assignment-list {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .assignment-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #ffffff;
+      transition: all 0.15s ease;
+    }
+
+    .assignment-item:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    }
+
+    .assignment-item.urgent {
+      border-left: 4px solid var(--danger);
+      background: #fffcfc;
+    }
+
+    .assignment-item.upcoming {
+      border-left: 4px solid var(--warning);
+    }
+
+    .assignment-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .assignment-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .due-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .due-tag.urgent { background: var(--danger-light); color: var(--danger); }
+    .due-tag.soon { background: var(--warning-light); color: var(--warning); }
+    .due-tag.standard { background: #f1f5f9; color: var(--text-muted); }
+
+    .assignment-summary {
+      font-size: 0.83rem;
+      color: #64748b;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    /* Sub-steps in Course Card */
+    .mini-substeps {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mini-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #334155;
+    }
+
+    .mini-step input {
+      accent-color: var(--primary);
+    }
+
+    .mini-step.checked {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    /* Card Footer / Add task to course */
+    .course-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: #fafafa;
+      text-align: center;
+    }
+
+    .btn-add-to-course {
+      background: transparent;
+      border: 1px dashed #cbd5e1;
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+    }
+
+    .btn-add-to-course:hover {
+      background: white;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    /* Design Assumption Footer */
+    .assumptions-box {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 22px 26px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    }
+
+    .assumptions-box h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .assumptions-box p {
+      color: #475569;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <!-- Top Header -->
+    <header>
+      <div class="brand-title">
+        <h1>Course Hub View — Problem Tracker</h1>
+        <p>Manage assignments grouped by academic subject and study blocks.</p>
+      </div>
+      <div class="header-actions">
+        <span class="term-pill">📚 Fall Semester • 4 Enrolled Courses</span>
+        <button class="btn-new-course">+ Add Course</button>
+      </div>
+    </header>
+
+    <!-- 2x2 Course Grid -->
+    <main class="courses-grid">
+
+      <!-- Course 1: CPSC 311 -->
+      <section class="course-card cpsc">
+        <div class="course-card-header">
+          <div class="course-title-block">
+            <h2>CPSC 311</h2>
+            <p>Systems Analysis & Design • Prof. Taylor</p>
+          </div>
+          <span class="course-badge">2 Active Tasks</span>
+        </div>
+
+        <div class="course-progress">
+          <span>Syllabus Pacing</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="course-meter"><div class="course-meter-bar"></div></div>
+            <span>75%</span>
+          </div>
+        </div>
+
+        <div class="assignment-list">
+          <!-- Urgent Assignment -->
+          <article class="assignment-item urgent">
+            <div class="assignment-top">
+              <div class="assignment-name">Lab 4: Flowchart & UI Mockups</div>
+              <span class="due-tag urgent">Due Tomorrow 11:59 PM</span>
+            </div>
+            <div class="assignment-summary">
+              Create process flowchart and 3 static HTML mockups demonstrating layout alternatives.
+            </div>
+            <div class="mini-substeps">
+              <label class="mini-step checked">
+                <input type="checkbox" checked> 1. Complete flow.md flowchart
+              </label>
+              <label class="mini-step checked">
+                <input type="checkbox" checked> 2. Code Mockup 1 & Mockup 2
+              </label>
+              <label class="mini-step">
+                <input type="checkbox"> 3. Code Mockup 3 & user assumptions
+              </label>
+            </div>
+          </article>
+
+          <!-- Standard Assignment -->
+          <article class="assignment-item">
+            <div class="assignment-top">
+              <div class="assignment-name">Sprint 1 Retrospective</div>
+              <span class="due-tag standard">Due Next Monday</span>
+            </div>
+            <div class="assignment-summary">
+              Write 300-word reflection answering what went well and what to improve in Sprint 2.
+            </div>
+          </article>
+        </div>
+
+        <div class="course-footer">
+          <button class="btn-add-to-course">+ Add CPSC 311 Assignment</button>
+        </div>
+      </section>
+
+      <!-- Course 2: MATH 231 -->
+      <section class="course-card math">
+        <div class="course-card-header">
+          <div class="course-title-block">
+            <h2>MATH 231</h2>
+            <p>Discrete Mathematics • Prof. Zhang</p>
+          </div>
+          <span class="course-badge">1 Active Task</span>
+        </div>
+
+        <div class="course-progress">
+          <span>Syllabus Pacing</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="course-meter"><div class="course-meter-bar"></div></div>
+            <span>40%</span>
+          </div>
+        </div>
+
+        <div class="assignment-list">
+          <article class="assignment-item upcoming">
+            <div class="assignment-top">
+              <div class="assignment-name">Problem Set 7: Induction Proofs</div>
+              <span class="due-tag soon">Due Thursday 5:00 PM</span>
+            </div>
+            <div class="assignment-summary">
+              Questions 1-6 from Chapter 5 on strong induction and well-ordering.
+            </div>
+            <div class="mini-substeps">
+              <label class="mini-step checked">
+                <input type="checkbox" checked> 1. Review induction proofs from notes
+              </label>
+              <label class="mini-step">
+                <input type="checkbox"> 2. Solve base cases for Q1-Q3
+              </label>
+              <label class="mini-step">
+                <input type="checkbox"> 3. Write final solutions for Q4-Q6
+              </label>
+            </div>
+          </article>
+        </div>
+
+        <div class="course-footer">
+          <button class="btn-add-to-course">+ Add MATH 231 Assignment</button>
+        </div>
+      </section>
+
+      <!-- Course 3: ENGL 101 -->
+      <section class="course-card engl">
+        <div class="course-card-header">
+          <div class="course-title-block">
+            <h2>ENGL 101</h2>
+            <p>College Composition • Prof. Morales</p>
+          </div>
+          <span class="course-badge">1 Active Task</span>
+        </div>
+
+        <div class="course-progress">
+          <span>Syllabus Pacing</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="course-meter"><div class="course-meter-bar"></div></div>
+            <span>50%</span>
+          </div>
+        </div>
+
+        <div class="assignment-list">
+          <article class="assignment-item">
+            <div class="assignment-top">
+              <div class="assignment-name">Annotated Bibliography</div>
+              <span class="due-tag standard">Due Friday 11:59 PM</span>
+            </div>
+            <div class="assignment-summary">
+              Five scholarly sources on technology ethics with 150-word annotations each.
+            </div>
+            <div class="mini-substeps">
+              <label class="mini-step">
+                <input type="checkbox"> 1. Find 5 peer-reviewed sources
+              </label>
+              <label class="mini-step">
+                <input type="checkbox"> 2. Draft summaries & check APA citations
+              </label>
+            </div>
+          </article>
+        </div>
+
+        <div class="course-footer">
+          <button class="btn-add-to-course">+ Add ENGL 101 Assignment</button>
+        </div>
+      </section>
+
+      <!-- Course 4: BFIN 320 -->
+      <section class="course-card bfin">
+        <div class="course-card-header">
+          <div class="course-title-block">
+            <h2>BFIN 320</h2>
+            <p>Principles of Finance • Prof. Miller</p>
+          </div>
+          <span class="course-badge">1 Active Task</span>
+        </div>
+
+        <div class="course-progress">
+          <span>Syllabus Pacing</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="course-meter"><div class="course-meter-bar"></div></div>
+            <span>90%</span>
+          </div>
+        </div>
+
+        <div class="assignment-list">
+          <article class="assignment-item">
+            <div class="assignment-top">
+              <div class="assignment-name">Chapter 8 DCF Valuation Quiz</div>
+              <span class="due-tag standard">Due Sunday 11:59 PM</span>
+            </div>
+            <div class="assignment-summary">
+              Textbook reading pages 210-245 on net present value and online practice questions.
+            </div>
+            <div class="mini-substeps">
+              <label class="mini-step">
+                <input type="checkbox"> 1. Complete reading & practice problems
+              </label>
+              <label class="mini-step">
+                <input type="checkbox"> 2. Submit 15-question quiz on Canvas
+              </label>
+            </div>
+          </article>
+        </div>
+
+        <div class="course-footer">
+          <button class="btn-add-to-course">+ Add BFIN 320 Assignment</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Assumption Section (Required 2 Sentences) -->
+    <section class="assumptions-box">
+      <h3>💡 Design Assumption About the User</h3>
+      <p>
+        This layout assumes the student mentally organizes their academic life by subject and dedicated study blocks rather than by a single undifferentiated deadline stream. It assumes they prefer managing assignments within the distinct context, syllabus pacing, and progress goals of each specific course.
+      </p>
+    </section>
+  </div>
+
+</body>
+</html>

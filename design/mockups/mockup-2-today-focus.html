@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mockup 2: Today Focus — Problem Tracker</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-light: #eef2ff;
+      --accent: #0ea5e9;
+      --danger: #ef4444;
+      --danger-light: #fef2f2;
+      --success: #10b981;
+      --success-light: #ecfdf5;
+      --warning: #f59e0b;
+      --warning-light: #fffbeb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Minimal Top Navigation */
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .today-pill {
+      background: white;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    /* Focus Intro Banner */
+    .focus-intro {
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .focus-intro h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #1e1b4b;
+      letter-spacing: -0.02em;
+    }
+
+    .focus-intro p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-top: 6px;
+    }
+
+    /* HERO CARD: The Single Most Important Task */
+    .hero-card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      border: 2px solid #c7d2fe;
+      box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.1), 0 8px 10px -6px rgba(79, 70, 229, 0.05);
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #4f46e5;
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 12px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hero-due-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--danger-light);
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .hero-course {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .hero-title {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.3;
+      margin-bottom: 10px;
+    }
+
+    .hero-desc {
+      color: #475569;
+      font-size: 1rem;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    /* Micro-Step Progress Meter */
+    .progress-section {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+
+    .progress-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar-bg {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+      width: 66%;
+      border-radius: 6px;
+      transition: width 0.3s ease;
+    }
+
+    /* Sub-steps Checklist (Decomposition) */
+    .steps-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .steps-section h3 span.hint {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: white;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .step-item:hover {
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+
+    .step-item.active-step {
+      border: 2px solid var(--primary);
+      background: var(--primary-light);
+    }
+
+    .step-checkbox {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .step-content {
+      flex: 1;
+    }
+
+    .step-text {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .step-item.completed .step-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .step-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .active-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      background: var(--primary);
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-left: 6px;
+      text-transform: uppercase;
+    }
+
+    /* Add Step Inline Form */
+    .add-step-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .add-step-input {
+      flex: 1;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      outline: none;
+      background: #f8fafc;
+    }
+
+    .add-step-input:focus {
+      border-color: var(--primary);
+      background: white;
+    }
+
+    .btn-add-step {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .btn-add-step:hover {
+      background: #f8fafc;
+    }
+
+    /* Queued Tasks (Collapsed/Subordinate) */
+    .queue-section {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+    }
+
+    .queue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .queue-header h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .queue-badge {
+      font-size: 0.8rem;
+      background: #f1f5f9;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border: 1px solid #f1f5f9;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fafafa;
+    }
+
+    .queue-item:hover {
+      background: #f8fafc;
+      border-color: var(--border);
+    }
+
+    .queue-info h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .queue-info p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-switch {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .btn-switch:hover {
+      background: white;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Design Assumption Footer */
+    .assumptions-box {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 22px 26px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    }
+
+    .assumptions-box h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .assumptions-box p {
+      color: #475569;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Top Header -->
+    <header class="header-bar">
+      <div class="app-title">
+        <span>🎯 Problem Tracker</span>
+      </div>
+      <div class="today-pill">
+        🗓️ Today: Monday, November 23
+      </div>
+    </header>
+
+    <!-- Intro Header -->
+    <section class="focus-intro">
+      <h1>Your Focus For Today</h1>
+      <p>One critical assignment to make meaningful progress on right now.</p>
+    </section>
+
+    <!-- Main Hero: Today's High-Impact Task -->
+    <main class="hero-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <span class="hero-tag">🔥 Priority #1 • Must Finish</span>
+        <span class="hero-due-badge">⚠️ Due Tomorrow at 11:59 PM</span>
+      </div>
+
+      <div class="hero-course">CPSC 311: Systems Analysis & Design</div>
+      <h2 class="hero-title">Lab 4: Process Flowchart & UI Mockups</h2>
+      <p class="hero-desc">
+        Complete the user flow diagram and construct three distinct static HTML mockups demonstrating alternative layout approaches to student task management.
+      </p>
+
+      <!-- Step Decomposition Progress -->
+      <div class="progress-section">
+        <div class="progress-label-row">
+          <span>Decomposition Progress</span>
+          <span>2 of 3 micro-steps completed (66%)</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Actionable Steps Checklist -->
+      <section class="steps-section">
+        <h3>
+          <span>Breakdown Checklist</span>
+          <span class="hint">Check off each step as you finish</span>
+        </h3>
+
+        <div class="step-list">
+          <!-- Step 1: Done -->
+          <label class="step-item completed">
+            <input type="checkbox" class="step-checkbox" checked>
+            <div class="step-content">
+              <div class="step-text">Step 1: Map flowchart in design/flow.md and refine user stories</div>
+              <div class="step-note">Completed today at 2:15 PM</div>
+            </div>
+          </label>
+
+          <!-- Step 2: Done -->
+          <label class="step-item completed">
+            <input type="checkbox" class="step-checkbox" checked>
+            <div class="step-content">
+              <div class="step-text">Step 2: Code Mockup 1 (Traditional Dashboard) and Mockup 2 (Today Focus)</div>
+              <div class="step-note">Completed today at 3:40 PM</div>
+            </div>
+          </label>
+
+          <!-- Step 3: Current Active Step -->
+          <label class="step-item active-step">
+            <input type="checkbox" class="step-checkbox">
+            <div class="step-content">
+              <div class="step-text">
+                Step 3: Create Mockup 3 (Course-based) and add 2-sentence user assumptions
+                <span class="active-badge">Next Action</span>
+              </div>
+              <div class="step-note">Est. 25 minutes • Work on this step right now</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Add Step Input -->
+        <div class="add-step-row">
+          <input type="text" class="add-step-input" placeholder="+ Break this down further: add another sub-step...">
+          <button class="btn-add-step">Add Step</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Subordinate Queued Tasks (Upcoming) -->
+    <section class="queue-section">
+      <div class="queue-header">
+        <h2>Queued for Later This Week</h2>
+        <span class="queue-badge">Hidden from today's focus to prevent overwhelm</span>
+      </div>
+
+      <div class="queue-item">
+        <div class="queue-info">
+          <h4>MATH 231: Problem Set 7 (Induction Proofs)</h4>
+          <p>Due Thursday at 5:00 PM • 3 sub-steps drafted</p>
+        </div>
+        <button class="btn-switch">Switch to this Task</button>
+      </div>
+
+      <div class="queue-item">
+        <div class="queue-info">
+          <h4>ENGL 101: Annotated Bibliography (Tech Ethics)</h4>
+          <p>Due Friday at 11:59 PM • 2 sub-steps drafted</p>
+        </div>
+        <button class="btn-switch">Switch to this Task</button>
+      </div>
+    </section>
+
+    <!-- Assumption Section (Required 2 Sentences) -->
+    <section class="assumptions-box">
+      <h3>💡 Design Assumption About the User</h3>
+      <p>
+        This layout assumes the student suffers from acute decision paralysis and feels intimidated when confronted with long backlogs across multiple courses. It assumes they make the fastest progress when forced to focus exclusively on one urgent assignment decomposed into actionable bite-sized steps before worrying about the rest of their schedule.
+      </p>
+    </section>
+  </div>
+
+</body>
+</html>

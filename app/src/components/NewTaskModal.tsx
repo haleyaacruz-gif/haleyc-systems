@@ -1,0 +1,176 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Priority } from '../types/task';
+
+interface NewTaskModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onAddTask: (taskData: {
+    title: string;
+    description: string;
+    course: string;
+    dueDate: string;
+    priority: Priority;
+  }) => void;
+}
+
+export default function NewTaskModal({
+  isOpen,
+  onClose,
+  onAddTask,
+}: NewTaskModalProps) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [course, setCourse] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [priority, setPriority] = useState<Priority>('High');
+  const [error, setError] = useState<string | null>(null);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      setError('Please enter a task title.');
+      return;
+    }
+    setError(null);
+    onAddTask({
+      title: title.trim(),
+      description: description.trim(),
+      course: course.trim(),
+      dueDate: dueDate.trim(),
+      priority,
+    });
+    // Reset form
+    setTitle('');
+    setDescription('');
+    setCourse('');
+    setDueDate('');
+    setPriority('High');
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg p-6 sm:p-8 overflow-hidden">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <h2 className="text-xl font-extrabold text-slate-900">
+            Add New Assignment
+          </h2>
+          <button
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-600 p-1 text-lg leading-none"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {/* Title (Required) */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Assignment Title <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={e => {
+                setTitle(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder="e.g., Lab 4 Mockups & User Flow"
+              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-all ${
+                error
+                  ? 'border-rose-400 bg-rose-50/50 focus:border-rose-500'
+                  : 'border-slate-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500'
+              }`}
+            />
+            {error && (
+              <p className="text-rose-600 text-xs font-semibold mt-1">
+                {error}
+              </p>
+            )}
+          </div>
+
+          {/* Course */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Course (Optional)
+            </label>
+            <input
+              type="text"
+              value={course}
+              onChange={e => setCourse(e.target.value)}
+              placeholder="e.g., CPSC 311: Systems Analysis"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+            />
+          </div>
+
+          {/* Due Date & Priority Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Due Date (Optional)
+              </label>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={e => setDueDate(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Priority
+              </label>
+              <select
+                value={priority}
+                onChange={e => setPriority(e.target.value as Priority)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white"
+              >
+                <option value="High">🔥 High Priority</option>
+                <option value="Medium">⚡ Medium Priority</option>
+                <option value="Low">☕ Low Priority</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Description / Notes (Optional)
+            </label>
+            <textarea
+              rows={3}
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+              placeholder="Add key instructions or links..."
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+            />
+          </div>
+
+          {/* Form Actions */}
+          <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2 rounded-xl transition-all shadow-sm"
+            >
+              Add Task
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
