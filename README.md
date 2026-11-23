@@ -17,6 +17,7 @@ A student-centered academic task management web application designed to eliminat
 
 | What | Link | Description |
 |---|---|---|
+| **Live Demo** | [https://haleyc-systems.vercel.app](https://haleyc-systems.vercel.app) | Production deployment on Vercel |
 | **System Code** | [`app/`](app/) | Next.js, TypeScript, Tailwind CSS application |
 | **Requirements** | [`discovery/requirements.md`](discovery/requirements.md) | Problem statement, JTBD, user persona, functional requirements |
 | **User Stories** | [`specs/user-stories.md`](specs/user-stories.md) | S1 (Organize), S2 (Prioritize), S3 (Decompose) with Acceptance Criteria |
