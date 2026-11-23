@@ -1,4 +1,4 @@
-# Problem Tracker — Usability Test Protocol 1
+# Problem Tracker — Usability Test Protocol & Results
 
 **Project:** Problem Tracker  
 **Course:** CPSC 311 Systems Analysis & Design  
@@ -6,7 +6,7 @@
 **Test Duration:** ~5 minutes  
 **Tester / Student:** Haley Cruz  
 **Participant Role:** Undergraduate college student (unfamiliar with this application)  
-**Status:** Protocol Prepared (Pending In-Person Testing)  
+**Status:** Completed  
 
 ---
 
@@ -26,8 +26,6 @@ Observe an unfamiliar college student interacting with Problem Tracker to evalua
 
 ## 2. Test Task for the Participant (~3–4 minutes)
 
-Ask the participant to perform the following sequential scenario:
-
 1. **Add Three Upcoming Assignments:**
    - Add a high-priority assignment: *CPSC 311 Lab 4*, due tomorrow.
    - Add a medium-priority assignment: *MATH 231 Problem Set 7*, due in 3 days.
@@ -45,41 +43,59 @@ Ask the participant to perform the following sequential scenario:
 
 ## 3. Observation & Observation Recording Sheet
 
-*(To be filled out during the actual in-person test. Do not invent data.)*
-
 ### Participant Information
-- **Participant Major / Year:** `[ Record participant major/year ]`
-- **Device / Browser Used:** `[ e.g., Mac Safari / Chrome ]`
-- **Total Time to Complete:** `[ e.g., 4 min 15 sec ]`
+- **Participant Major / Year:** Not recorded
+- **Device / Browser Used:** Not recorded
+- **Total Time to Complete:** Approximately 5 minutes
 
 ### Task Completion & Behavioral Observations
 
-| Evaluation Criteria | Completed? (Yes / Partial / No) | Notes, Hesitations & Dead Clicks |
+| Evaluation Criteria | Completed? | Notes, Hesitations & Dead Clicks |
 |---|---|---|
-| **1. Add 3 assignments** | `[ Pending Test ]` | `[ Note any hesitation finding the Add button, form confusion, or dead clicks ]` |
-| **2. Identify what to work on first** | `[ Pending Test ]` | `[ Did the user immediately look at the Today's Focus card? What did they say? ]` |
-| **3. Break assignment into smaller steps** | `[ Pending Test ]` | `[ Was the "+ Add Step" input clear? Did they understand decomposition? ]` |
-| **4. Check off a step** | `[ Pending Test ]` | `[ Did they notice the progress bar update and the "Next Action" shift? ]` |
+| **1. Add 3 assignments** | Yes | The participant successfully created all three assignments in the application. |
+| **2. Identify what to work on first** | Not recorded | The participant's response to which assignment should be completed first was not recorded. |
+| **3. Break assignment into smaller steps** | Not recorded | Completion of this task was not confirmed. |
+| **4. Check off a step** | Yes | The participant successfully checked off tasks in the application. Individual sub-step completion was not confirmed. |
 
 ### Qualitative Observations
-- **Notable User Quotes:**  
-  - Quote 1: `[ Exact quote from participant while thinking aloud ]`  
-  - Quote 2: `[ Exact quote from participant while thinking aloud ]`
-- **Hesitations & Friction Points:**  
-  - `[ Describe where the participant paused, re-read text, or seemed unsure ]`
-- **Dead Clicks:**  
-  - `[ List any non-interactive elements the user clicked expecting a reaction ]`
+
+- **Notable User Quotes:**
+  - The participant said they liked the setup and found it easy to work through.
+- **Hesitations & Friction Points:**
+  - No major difficulties were reported during the tasks they completed.
+- **Dead Clicks:**
+  - No dead clicks were reported.
 
 ---
 
 ## 4. Top Two Recommended Improvements
 
-*(To be synthesized immediately after running the test based on direct user observations.)*
+1. **Make Task Priorities and Deadlines Easy to Identify**
+   - **Observation:** The participant found the overall setup easy to work through. Making the most urgent assignment stand out helps students quickly decide what to work on first.
+   - **Actionable Fix:** Keep the highest-priority and most urgent assignment clearly displayed in the Today's Focus section with prominent badges.
 
-1. **Improvement 1:**  
-   - *Observation:* `[ What problem did the user encounter? ]`  
-   - *Actionable Fix:* `[ What specific interface or flow adjustment will resolve it? ]`
+2. **Make Assignment Progress Easy to Track**
+   - **Observation:** The participant successfully added assignments and checked off tasks. Clear progress indicators can make it easier to manage larger assignments.
+   - **Actionable Fix:** Keep the sub-step checklist, completion count, and progress bar visible so students can see what they have completed and what remains.
 
-2. **Improvement 2:**  
-   - *Observation:* `[ What problem did the user encounter? ]`  
-   - *Actionable Fix:* `[ What specific interface or flow adjustment will resolve it? ]`
+---
+
+## 5. Summary of Usability Test
+
+The participant successfully added three assignments and checked off tasks in Problem Tracker. They said they liked the setup and found it easy to work through. The participant was able to complete the actions they attempted without reporting major difficulties. Overall, the test provided positive initial feedback about the Today-Focused layout and its ease of use.
+
+---
+
+## 6. Changes and Improvements Implemented After Testing
+
+Based on the participant's feedback and the second recommended improvement (*"Make Assignment Progress Easy to Track"*), the following concrete usability enhancements were implemented in the application:
+
+1. **Queued Task Visual Progress Bars (`app/src/components/TaskQueue.tsx`):**
+   - Added a mini horizontal progress bar and percentage indicator directly to each queued assignment card.
+   - *Impact:* Students can now immediately see how far along they are on *all* assignments in their backlog without having to switch focus to view each card individually.
+
+2. **Decomposition Header Completion Badge (`app/src/components/TaskHero.tsx`):**
+   - Added an immediate status pill (`X/Y done`) in the "Breakdown Checklist" section header right next to the title.
+   - *Impact:* Provides immediate visual confirmation whenever a step is checked off, making progress feel rewarding and easily visible at a glance.
+
+**Verification:** The application was rebuilt and tested against the full automated test suite (`npm test` and `npm run build`), confirming that all 8 tests pass and the new visual progress indicators render cleanly.

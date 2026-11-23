@@ -80,6 +80,19 @@ export default function TaskQueue({
                       : 'No sub-steps yet'}
                   </span>
                 </div>
+                {totalSteps > 0 && (
+                  <div className="mt-2 flex items-center gap-2 max-w-xs">
+                    <div className="flex-1 bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className="bg-indigo-600 h-1.5 rounded-full transition-all duration-300"
+                        style={{ width: `${Math.round((completedSteps / totalSteps) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-medium text-slate-500">
+                      {Math.round((completedSteps / totalSteps) * 100)}%
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2 self-end sm:self-center">

@@ -130,9 +130,16 @@ export default function TaskHero({
       {/* Sub-steps Decomposition Checklist (AC-3.1 & AC-3.2) */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm sm:text-base font-bold text-slate-800">
-            Breakdown Checklist
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm sm:text-base font-bold text-slate-800">
+              Breakdown Checklist
+            </h3>
+            {totalSteps > 0 && (
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                {completedSteps}/{totalSteps} done
+              </span>
+            )}
+          </div>
           <span className="text-xs text-slate-500">Check off each step as you finish</span>
         </div>
 

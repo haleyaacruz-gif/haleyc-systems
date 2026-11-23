@@ -25,8 +25,8 @@ A student-centered academic task management web application designed to eliminat
 | **Design Decision** | [`design/decision.md`](design/decision.md) | Selection rationale for Mockup 2 (Today-Focused) & Nielsen heuristics |
 | **System Spec (v1)** | [`specs/v1-spec.md`](specs/v1-spec.md) | Full MVP system blueprint, data models, and scope boundaries |
 | **Implementation Tasks** | [`specs/v1-tasks.md`](specs/v1-tasks.md) | Verified implementation task checklist mapped to acceptance criteria |
-| **Usability Test Plan** | [`design/usability-test-1.md`](design/usability-test-1.md) | 5-minute usability test protocol and observation recording sheet |
-| **Lab 4 Reflection** | [`labs/lab-04/reflection.md`](labs/lab-04/reflection.md) | Reflection questions for student personal experiences |
+| **Usability Test Results** | [`labs/lab-04/usability-test-1.md`](labs/lab-04/usability-test-1.md) | Usability test protocol, participant observations, and post-test improvements |
+| **Lab 4 Reflection** | [`labs/lab-04/reflection.md`](labs/lab-04/reflection.md) | Student reflection on mockups, specifications, and challenges |
 
 ---
 
