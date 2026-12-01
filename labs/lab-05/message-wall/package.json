@@ -1,0 +1,15 @@
+{
+  "name": "message-wall",
+  "version": "1.0.0",
+  "description": "Simple Digital Message Wall built with Node.js, Express, and SQLite for CPSC 311 Lab 5",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

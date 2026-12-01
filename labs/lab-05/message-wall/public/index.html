@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Message Wall</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      line-height: 1.5;
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: #475569;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    button {
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #1d4ed8;
+    }
+
+    button:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .status-message {
+      margin-top: 10px;
+      font-size: 0.875rem;
+      min-height: 20px;
+    }
+
+    .status-error {
+      color: #dc2626;
+    }
+
+    .status-success {
+      color: #16a34a;
+    }
+
+    .wall-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .wall-header h2 {
+      font-size: 1.2rem;
+    }
+
+    .count-badge {
+      background-color: #e2e8f0;
+      color: #0f172a;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .message-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .message-content {
+      font-size: 1rem;
+      color: #0f172a;
+      word-break: break-word;
+      margin-bottom: 6px;
+    }
+
+    .message-meta {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #64748b;
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 28px 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Digital Message Wall</h1>
+      <p class="subtitle">Post a message below. Messages are saved on the server in SQLite.</p>
+    </header>
+
+    <!-- Message Input Form -->
+    <section class="card">
+      <form id="messageForm">
+        <label for="messageInput">Write a message</label>
+        <div class="input-row">
+          <input
+            type="text"
+            id="messageInput"
+            name="content"
+            placeholder="Share a note on the wall..."
+            maxlength="500"
+            autocomplete="off"
+          >
+          <button type="submit" id="postButton">Post</button>
+        </div>
+        <p id="statusMessage" class="status-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- Message Display Area -->
+    <section>
+      <div class="wall-header">
+        <h2>Messages</h2>
+        <span id="messageCount" class="count-badge">0</span>
+      </div>
+      <div id="messagesContainer">
+        <div class="empty-state">Loading messages...</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Digital Message Wall - Frontend JavaScript (Runs in the Browser)
+    // =========================================================================
+    // The browser does NOT talk to SQLite directly. Instead, it uses fetch()
+    // to send HTTP requests to our Express server (server.js), which talks to
+    // SQLite and sends JSON responses back.
+    // =========================================================================
+
+    const messageForm = document.getElementById('messageForm');
+    const messageInput = document.getElementById('messageInput');
+    const postButton = document.getElementById('postButton');
+    const statusMessage = document.getElementById('statusMessage');
+    const messagesContainer = document.getElementById('messagesContainer');
+    const messageCount = document.getElementById('messageCount');
+
+    // Helper: show feedback text (error or success) below the input box
+    function setStatus(text, type) {
+      statusMessage.textContent = text;
+      statusMessage.className = 'status-message';
+      if (type === 'error') {
+        statusMessage.classList.add('status-error');
+      } else if (type === 'success') {
+        statusMessage.classList.add('status-success');
+      }
+    }
+
+    // Helper: format an ISO timestamp string into a readable local date/time
+    function formatTimestamp(isoString) {
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return 'Unknown time';
+      return date.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+
+    // Render an array of message objects into the #messagesContainer element.
+    // Note: We use textContent instead of innerHTML for user messages so HTML
+    // tags typed by a user are displayed safely as plain text.
+    function renderMessages(messages) {
+      messageCount.textContent = messages.length;
+      messagesContainer.innerHTML = '';
+
+      if (messages.length === 0) {
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'empty-state';
+        emptyEl.textContent = 'No messages yet. Post the first one above!';
+        messagesContainer.appendChild(emptyEl);
+        return;
+      }
+
+      const listEl = document.createElement('ul');
+      listEl.className = 'message-list';
+
+      messages.forEach((msg) => {
+        const itemEl = document.createElement('li');
+        itemEl.className = 'message-item';
+
+        const contentEl = document.createElement('p');
+        contentEl.className = 'message-content';
+        contentEl.textContent = msg.content;
+
+        const metaEl = document.createElement('p');
+        metaEl.className = 'message-meta';
+        metaEl.textContent = `Message #${msg.id} • Posted ${formatTimestamp(msg.created_at)}`;
+
+        itemEl.appendChild(contentEl);
+        itemEl.appendChild(metaEl);
+        listEl.appendChild(itemEl);
+      });
+
+      messagesContainer.appendChild(listEl);
+    }
+
+    // Step 1 (Read): Request all saved messages from GET /messages
+    async function loadMessages() {
+      try {
+        const response = await fetch('/messages');
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to load messages.');
+        }
+
+        renderMessages(data);
+      } catch (error) {
+        messagesContainer.innerHTML = '';
+        const errorEl = document.createElement('div');
+        errorEl.className = 'empty-state';
+        errorEl.textContent = error.message || 'Could not connect to the server.';
+        messagesContainer.appendChild(errorEl);
+      }
+    }
+
+    // Step 2 (Create): Handle form submission and send POST /messages
+    messageForm.addEventListener('submit', async (event) => {
+      // Prevent the browser from reloading the whole page on form submit
+      event.preventDefault();
+
+      // Send the raw input to POST /messages so the Express server performs
+      // authoritative validation and returns HTTP 400 if empty/whitespace-only
+      // (which you can also observe in the browser DevTools Network tab).
+      const content = messageInput.value;
+
+      // Disable the button briefly while waiting for the server response
+      postButton.disabled = true;
+      setStatus('Posting...', '');
+
+      try {
+        const response = await fetch('/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ content })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          setStatus(data.error || 'Failed to post message.', 'error');
+          messageInput.focus();
+          return;
+        }
+
+        // Clear the input, show confirmation, and reload the wall from the server
+        messageInput.value = '';
+        setStatus('Message posted!', 'success');
+        await loadMessages();
+        messageInput.focus();
+      } catch (error) {
+        setStatus('Network error: could not reach the server.', 'error');
+      } finally {
+        postButton.disabled = false;
+      }
+    });
+
+    // Load all persisted messages immediately when the page opens
+    loadMessages();
+  </script>
+</body>
+</html>
