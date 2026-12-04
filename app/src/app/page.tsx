@@ -1,35 +1,129 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { Session } from '@supabase/supabase-js';
 import { Task, Priority } from '../types/task';
-import { loadTasks, saveTasks, sortTasks, INITIAL_SAMPLE_TASKS } from '../utils/storage';
+import { sortTasks } from '../utils/storage';
+import { getSupabaseClient } from '../lib/supabase';
+import {
+  addSubStepInDb,
+  completeTaskInDb,
+  createTaskInDb,
+  deleteTaskInDb,
+  deriveTaskStatusFromSubSteps,
+  fetchTasksForUser,
+  seedSampleTasksInDb,
+  toggleSubStepInDb,
+} from '../utils/supabaseTasks';
+import AuthGate from '../components/AuthGate';
+import MotivationQuote from '../components/MotivationQuote';
 import TaskHero from '../components/TaskHero';
 import TaskQueue from '../components/TaskQueue';
 import NewTaskModal from '../components/NewTaskModal';
 
 export default function HomePage() {
+  const supabase = getSupabaseClient();
+
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [tasksLoading, setTasksLoading] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [dbError, setDbError] = useState<string | null>(null);
 
-  // Initialize and load saved tasks from localStorage
-  useEffect(() => {
-    const loaded = loadTasks();
-    const sorted = sortTasks(loaded);
-    setTasks(sorted);
-    if (sorted.length > 0) {
-      setActiveTaskId(sorted[0].id);
-    }
-    setMounted(true);
-  }, []);
+  const userId = session?.user?.id ?? null;
 
-  // Save to localStorage whenever tasks change
+  // Listen for Supabase Auth session changes without triggering duplicate task fetches
   useEffect(() => {
-    if (mounted) {
-      saveTasks(tasks);
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
     }
-  }, [tasks, mounted]);
+
+    let isMounted = true;
+    let resolvedByAuthEvent = false;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!isMounted) return;
+      if (event === 'INITIAL_SESSION') {
+        resolvedByAuthEvent = true;
+        setSession(nextSession);
+        setAuthLoading(false);
+        return;
+      }
+
+      setSession(nextSession);
+      setAuthLoading(false);
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+        setDbError(null);
+      }
+    });
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!isMounted) return;
+        if (error) {
+          setDbError(error.message);
+        }
+        if (!resolvedByAuthEvent) {
+          setSession(data.session ?? null);
+          setAuthLoading(false);
+        }
+      })
+      .catch(err => {
+        if (!isMounted) return;
+        setDbError(err instanceof Error ? err.message : 'Failed to check sign-in session.');
+        setAuthLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
+
+  // Load tasks from Supabase once per signed-in user ID
+  useEffect(() => {
+    if (!supabase || !userId) {
+      setTasks([]);
+      setActiveTaskId(null);
+      setTasksLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setTasksLoading(true);
+    setDbError(null);
+
+    fetchTasksForUser(supabase)
+      .then(loaded => {
+        if (cancelled) return;
+        const sorted = sortTasks(loaded);
+        setTasks(sorted);
+        setActiveTaskId(prev =>
+          prev && sorted.some(t => t.id === prev) ? prev : sorted[0]?.id ?? null
+        );
+      })
+      .catch(err => {
+        if (cancelled) return;
+        setDbError(
+          err instanceof Error ? err.message : 'Could not load assignments from Supabase.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setTasksLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, userId]);
 
   // Derived state: Active task & Queued tasks
   const sortedTasks = sortTasks(tasks);
@@ -42,68 +136,106 @@ export default function HomePage() {
   const queuedTasks = sortedTasks.filter(t => t.id !== activeTask?.id);
 
   // Handlers
-  const handleAddTask = (data: {
+  const handleAddTask = async (data: {
     title: string;
     description: string;
     course: string;
     dueDate: string;
     priority: Priority;
-  }) => {
-    const newTask: Task = {
-      id: `task-${Date.now()}`,
-      title: data.title,
-      description: data.description,
-      course: data.course,
-      dueDate: data.dueDate,
-      priority: data.priority,
-      status: 'Todo',
-      createdAt: new Date().toISOString(),
-      subSteps: [],
-    };
-
-    const updated = [newTask, ...tasks];
-    const sorted = sortTasks(updated);
-    setTasks(sorted);
-    // If this is the only task or highest priority, focus it
-    if (sorted.length === 1 || sorted[0].id === newTask.id) {
-      setActiveTaskId(newTask.id);
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (!supabase || !session?.user) {
+      const msg = 'You must be signed in to add an assignment.';
+      setDbError(msg);
+      return { ok: false, error: msg };
+    }
+    setDbError(null);
+    try {
+      const newTask = await createTaskInDb(supabase, session.user.id, data);
+      const nextSorted = sortTasks([newTask, ...tasks]);
+      setTasks(prev => sortTasks([newTask, ...prev]));
+      if (nextSorted.length === 1 || nextSorted[0].id === newTask.id) {
+        setActiveTaskId(newTask.id);
+      }
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to save assignment.';
+      setDbError(msg);
+      return { ok: false, error: msg };
     }
   };
 
-  const handleToggleSubStep = (taskId: string, stepId: string) => {
-    setTasks(prev =>
-      prev.map(task => {
-        if (task.id !== taskId) return task;
-        const updatedSteps = task.subSteps.map(step =>
-          step.id === stepId ? { ...step, isCompleted: !step.isCompleted } : step
-        );
-        return { ...task, subSteps: updatedSteps };
-      })
+  const handleToggleSubStep = async (taskId: string, stepId: string) => {
+    if (!supabase) return;
+    const targetTask = tasks.find(t => t.id === taskId);
+    const targetStep = targetTask?.subSteps.find(s => s.id === stepId);
+    if (!targetTask || !targetStep) return;
+
+    const nextCompleted = !targetStep.isCompleted;
+    const updatedSteps = targetTask.subSteps.map(step =>
+      step.id === stepId ? { ...step, isCompleted: nextCompleted } : step
     );
+    const nextStatus = deriveTaskStatusFromSubSteps(updatedSteps, targetTask.status);
+
+    // Optimistic UI update with rollback on error
+    const previousTasks = tasks;
+    setDbError(null);
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === taskId
+          ? { ...task, status: nextStatus, subSteps: updatedSteps }
+          : task
+      )
+    );
+
+    try {
+      await toggleSubStepInDb(supabase, taskId, stepId, nextCompleted, nextStatus);
+    } catch (err) {
+      setTasks(previousTasks);
+      setDbError(err instanceof Error ? err.message : 'Failed to update sub-step.');
+    }
   };
 
-  const handleAddSubStep = (taskId: string, text: string): boolean => {
-    let success = false;
-    setTasks(prev =>
-      prev.map(task => {
-        if (task.id !== taskId) return task;
-        const newStep = {
-          id: `step-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-          text,
-          isCompleted: false,
-          order: task.subSteps.length + 1,
-        };
-        success = true;
-        return {
-          ...task,
-          subSteps: [...task.subSteps, newStep],
-        };
-      })
-    );
-    return success;
+  const handleAddSubStep = async (taskId: string, text: string): Promise<boolean> => {
+    if (!supabase || !session?.user) return false;
+    const targetTask = tasks.find(t => t.id === taskId);
+    if (!targetTask) return false;
+
+    const nextOrder =
+      targetTask.subSteps.reduce((max, s) => Math.max(max, s.order), 0) + 1;
+
+    setDbError(null);
+    try {
+      const newStep = await addSubStepInDb(
+        supabase,
+        session.user.id,
+        taskId,
+        text,
+        nextOrder
+      );
+      setTasks(prev =>
+        prev.map(task => {
+          if (task.id !== taskId) return task;
+          const updatedSteps = [...task.subSteps, newStep];
+          return {
+            ...task,
+            status: deriveTaskStatusFromSubSteps(updatedSteps, task.status),
+            subSteps: updatedSteps,
+          };
+        })
+      );
+      return true;
+    } catch (err) {
+      setDbError(err instanceof Error ? err.message : 'Failed to add sub-step.');
+      return false;
+    }
   };
 
-  const handleCompleteTask = (taskId: string) => {
+  const handleCompleteTask = async (taskId: string) => {
+    if (!supabase) return;
+    const previousTasks = tasks;
+    const previousActiveId = activeTaskId;
+
+    setDbError(null);
     setTasks(prev =>
       prev.map(task =>
         task.id === taskId
@@ -115,30 +247,98 @@ export default function HomePage() {
           : task
       )
     );
-    // Select the next incomplete task as focus
     const remaining = tasks.filter(t => t.id !== taskId && t.status !== 'Completed');
     if (remaining.length > 0) {
       const sortedRemaining = sortTasks(remaining);
       setActiveTaskId(sortedRemaining[0].id);
     }
+
+    try {
+      await completeTaskInDb(supabase, taskId);
+    } catch (err) {
+      setTasks(previousTasks);
+      setActiveTaskId(previousActiveId);
+      setDbError(err instanceof Error ? err.message : 'Failed to complete assignment.');
+    }
   };
 
-  const handleDeleteTask = (taskId: string) => {
+  const handleDeleteTask = async (taskId: string) => {
+    if (!supabase) return;
+    const previousTasks = tasks;
+    const previousActiveId = activeTaskId;
+
     const remaining = tasks.filter(t => t.id !== taskId);
+    setDbError(null);
     setTasks(remaining);
     if (activeTaskId === taskId) {
       const sortedRemaining = sortTasks(remaining);
       setActiveTaskId(sortedRemaining.length > 0 ? sortedRemaining[0].id : null);
     }
+
+    try {
+      await deleteTaskInDb(supabase, taskId);
+    } catch (err) {
+      setTasks(previousTasks);
+      setActiveTaskId(previousActiveId);
+      setDbError(err instanceof Error ? err.message : 'Failed to delete assignment.');
+    }
   };
 
-  const handleResetSampleTasks = () => {
-    setTasks(INITIAL_SAMPLE_TASKS);
-    setActiveTaskId(INITIAL_SAMPLE_TASKS[0].id);
-    saveTasks(INITIAL_SAMPLE_TASKS);
+  const handleResetSampleTasks = async () => {
+    if (!supabase || !session?.user) return;
+    if (
+      tasks.length > 0 &&
+      !window.confirm(
+        'Replace your current assignments with the 3 sample college assignments?'
+      )
+    ) {
+      return;
+    }
+
+    setTasksLoading(true);
+    setDbError(null);
+    try {
+      const seeded = await seedSampleTasksInDb(
+        supabase,
+        session.user.id,
+        tasks.length > 0
+      );
+      const sorted = sortTasks(seeded);
+      setTasks(sorted);
+      setActiveTaskId(sorted[0]?.id ?? null);
+    } catch (err) {
+      setDbError(
+        err instanceof Error ? err.message : 'Failed to load sample assignments.'
+      );
+    } finally {
+      setTasksLoading(false);
+    }
   };
 
-  if (!mounted) {
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    setDbError(null);
+    await supabase.auth.signOut();
+  };
+
+  if (!supabase) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+        <div className="max-w-md bg-white rounded-2xl border border-slate-200 p-6 shadow-sm text-center">
+          <h1 className="text-lg font-extrabold text-indigo-950 mb-2">
+            Supabase Configuration Missing
+          </h1>
+          <p className="text-sm text-slate-600">
+            Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to <code>app/.env.local</code>{' '}
+            and restart the dev server.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-100">
         <div className="text-slate-500 font-semibold text-sm animate-pulse">
@@ -146,6 +346,10 @@ export default function HomePage() {
         </div>
       </div>
     );
+  }
+
+  if (!session) {
+    return <AuthGate supabase={supabase} />;
   }
 
   // Today's Date formatted
@@ -172,14 +376,35 @@ export default function HomePage() {
             </div>
           </div>
 
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5"
-          >
-            <span>+</span>
-            <span>New Assignment</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5"
+            >
+              <span>+</span>
+              <span>New Assignment</span>
+            </button>
+            <button
+              onClick={handleSignOut}
+              className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition-all"
+            >
+              Sign Out
+            </button>
+          </div>
         </header>
+
+        {dbError && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+            <span>{dbError}</span>
+            <button
+              onClick={() => setDbError(null)}
+              className="font-bold text-rose-700 hover:text-rose-900"
+              aria-label="Dismiss error"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* Motivational Subheading */}
         <div className="text-center py-1">
@@ -191,8 +416,17 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Main Hero Card (Today's Focus) or Empty State */}
-        {activeTask ? (
+        {/* Study Motivation Quote (fetched via server-side /api/quote) */}
+        <MotivationQuote />
+
+        {/* Main Hero Card (Today's Focus), Loading State, or Empty State */}
+        {tasksLoading && tasks.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+            <div className="text-slate-500 font-semibold text-sm animate-pulse">
+              Loading your assignments...
+            </div>
+          </div>
+        ) : activeTask ? (
           <TaskHero
             task={activeTask}
             onToggleSubStep={handleToggleSubStep}

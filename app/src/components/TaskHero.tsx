@@ -7,7 +7,7 @@ import { getDueDateStatus } from '../utils/storage';
 interface TaskHeroProps {
   task: Task;
   onToggleSubStep: (taskId: string, stepId: string) => void;
-  onAddSubStep: (taskId: string, text: string) => boolean;
+  onAddSubStep: (taskId: string, text: string) => Promise<boolean> | boolean;
   onCompleteTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
 }
@@ -21,6 +21,7 @@ export default function TaskHero({
 }: TaskHeroProps) {
   const [newStepText, setNewStepText] = useState('');
   const [stepError, setStepError] = useState<string | null>(null);
+  const [isAddingStep, setIsAddingStep] = useState(false);
 
   const dueStatus = getDueDateStatus(task.dueDate);
   const totalSteps = task.subSteps.length;
@@ -31,16 +32,21 @@ export default function TaskHero({
   // Find index of the first uncompleted step (The "Next Action")
   const nextActionStepId = task.subSteps.find(s => !s.isCompleted)?.id;
 
-  const handleAddStepSubmit = (e: React.FormEvent) => {
+  const handleAddStepSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStepText.trim()) {
       setStepError('Please enter a step description.');
       return;
     }
     setStepError(null);
-    const success = onAddSubStep(task.id, newStepText.trim());
-    if (success) {
-      setNewStepText('');
+    setIsAddingStep(true);
+    try {
+      const success = await onAddSubStep(task.id, newStepText.trim());
+      if (success) {
+        setNewStepText('');
+      }
+    } finally {
+      setIsAddingStep(false);
     }
   };
 
@@ -201,9 +207,10 @@ export default function TaskHero({
             />
             <button
               type="submit"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition-colors shadow-sm"
+              disabled={isAddingStep}
+              className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition-colors shadow-sm"
             >
-              Add Step
+              {isAddingStep ? 'Adding...' : 'Add Step'}
             </button>
           </div>
           {stepError && (

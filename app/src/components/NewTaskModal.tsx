@@ -3,6 +3,11 @@
 import React, { useState } from 'react';
 import { Priority } from '../types/task';
 
+interface AddTaskResult {
+  ok: boolean;
+  error?: string;
+}
+
 interface NewTaskModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -12,7 +17,7 @@ interface NewTaskModalProps {
     course: string;
     dueDate: string;
     priority: Priority;
-  }) => void;
+  }) => Promise<AddTaskResult | boolean | void> | AddTaskResult | boolean | void;
 }
 
 export default function NewTaskModal({
@@ -26,30 +31,52 @@ export default function NewTaskModal({
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<Priority>('High');
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
       setError('Please enter a task title.');
       return;
     }
     setError(null);
-    onAddTask({
-      title: title.trim(),
-      description: description.trim(),
-      course: course.trim(),
-      dueDate: dueDate.trim(),
-      priority,
-    });
-    // Reset form
-    setTitle('');
-    setDescription('');
-    setCourse('');
-    setDueDate('');
-    setPriority('High');
-    onClose();
+    setIsSubmitting(true);
+    try {
+      const result = await onAddTask({
+        title: title.trim(),
+        description: description.trim(),
+        course: course.trim(),
+        dueDate: dueDate.trim(),
+        priority,
+      });
+
+      const failed =
+        result === false ||
+        (typeof result === 'object' && result !== null && !result.ok);
+
+      if (failed) {
+        const message =
+          typeof result === 'object' && result !== null && result.error
+            ? result.error
+            : 'Failed to save assignment. Please try again.';
+        setError(message);
+        return;
+      }
+
+      // Reset form and close only after the database insert succeeds
+      setTitle('');
+      setDescription('');
+      setCourse('');
+      setDueDate('');
+      setPriority('High');
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save assignment.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -60,8 +87,10 @@ export default function NewTaskModal({
             Add New Assignment
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1 text-lg leading-none"
+            disabled={isSubmitting}
+            className="text-slate-400 hover:text-slate-600 disabled:opacity-50 p-1 text-lg leading-none"
             aria-label="Close"
           >
             ✕
@@ -158,15 +187,17 @@ export default function NewTaskModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 transition-colors"
+              disabled={isSubmitting}
+              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 disabled:opacity-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2 rounded-xl transition-all shadow-sm"
+              disabled={isSubmitting}
+              className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2 rounded-xl transition-all shadow-sm"
             >
-              Add Task
+              {isSubmitting ? 'Saving...' : 'Add Task'}
             </button>
           </div>
         </form>
