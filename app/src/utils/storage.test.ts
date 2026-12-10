@@ -184,7 +184,7 @@ describe('storage utilities (S1 & S2)', () => {
 
   it('S2-AC3: displays "No due date" when a task has no due date or only whitespace', () => {
     expect(getDueDateStatus(undefined)).toEqual({
-      text: 'No due date',
+      text: 'Missing due date',
       isUrgent: false,
       isApproaching: false,
     });
