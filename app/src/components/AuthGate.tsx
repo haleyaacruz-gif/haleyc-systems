@@ -61,10 +61,15 @@ export default function AuthGate({ supabase }: AuthGateProps) {
         <div className="flex items-center gap-3 mb-6">
           <span className="text-3xl">🎯</span>
           <div>
-            <h1 className="text-xl font-extrabold text-indigo-950">
-              Problem Tracker
-            </h1>
-            <p className="text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-extrabold text-indigo-950">
+                Problem Tracker
+              </h1>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                CPSC 311 • Today Focus
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
               Sign in to sync your assignments across devices
             </p>
           </div>
