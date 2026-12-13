@@ -1,25 +1,11 @@
-# Lab 8: Personal Reflection
-
-**Student:** Haley Cruz  
-**Course:** CPSC 311 Systems Analysis & Design  
-**Date:** December 12, 2026
-
-> *Write each reflection response below in your own words after implementing and evaluating the AI Task Priority Assistant.*
-
----
-
 ### Question 1: Why should the AI API key, prompt, and structured output validation live on the server instead of running directly in the browser?
 
-> [Write your answer in your own words here.]
-
----
+I learned that keeping the AI API key on the server is important because it protects sensitive information from being exposed to users in the browser. If the key were included in the frontend, someone could potentially access it and use it without permission, which could create security and cost issues. Keeping the prompt and structured output validation on the server also gives the application more control over what information is sent to the AI and makes sure the response follows the expected format before it is shown to the user.
 
 ### Question 2: What did you learn from creating `specs/ai-eval.csv` and running three actual evaluations across easy, ambiguous, misspelled, short, long, and off-topic inputs?
 
-> [Write your answer in your own words here.]
-
----
+I learned that testing an AI feature is important because the AI needs to do more than just return an answer. It needs to understand different types of tasks and provide consistent results in the correct format. Creating the evaluation dataset helped me think about different situations the feature might encounter, including unclear or unusual inputs. In my three actual tests, the assistant correctly identified a school-related exam as high priority, a work presentation as high priority, and routine personal chores as low priority. This showed me that the feature could recognize differences in urgency and task categories, although I would need to run the remaining test cases to evaluate how it handles more difficult inputs.
 
 ### Question 3: What trade-offs (such as cost, latency, accuracy, or user trust) did you notice when integrating an AI feature into Problem Tracker, and what would you improve next?
 
-> [Write your answer in your own words here.]
+One trade-off I noticed was that using an AI model adds another service that the application depends on, which can affect response time and reliability. I also learned that choosing the correct model matters because my first model choice was unavailable, so I had to troubleshoot the API response and switch to a supported model. Another consideration is that AI responses are not always guaranteed to correct, so users should still be able to make their own decisions instead of relying completely on the recommendation. If I continued improving this feature, I would test more types of inputs, improve how it handles unclear tasks, and look into ways to manage API costs and response times.

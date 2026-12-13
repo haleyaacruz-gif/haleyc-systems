@@ -14,7 +14,7 @@
 Students using Problem Tracker often enter quick, unstructured task descriptions while juggling classes, part-time jobs, and personal errands. The **AI Task Priority Assistant** helps students quickly decide how urgent a task is and where it fits in their life without needing to manually analyze every item.
 
 ### Core Capabilities
-Given a free-text task description, the assistant uses a server-side call to **Google Gemini** (`gemini-2.5-flash`) to:
+Given a free-text task description, the assistant uses a server-side call to **Google Gemini** (`gemini-3.5-flash-lite`) to:
 1. Classify the task **Priority** as `Low`, `Medium`, or `High`.
 2. Classify the task **Category** as `School`, `Work`, `Personal`, or `Other`.
 3. Provide a **short explanation** (1–2 sentences) explaining why that priority and category make sense.
@@ -105,7 +105,7 @@ The **AI Task Priority Assistant** appears as a dedicated card on the main Probl
 
 ## 6. Preliminary Cost Estimate
 
-> *Note: Preliminary estimate only, based on Google Gemini API token sizing for `gemini-2.5-flash`. Verify current per-token rates and free-tier limits on the official Google AI for Developers pricing page before production deployment.*
+> *Note: Preliminary estimate only, based on Google Gemini API token sizing for `gemini-3.5-flash-lite`. Verify current per-token rates and free-tier limits on the official Google AI for Developers pricing page before production deployment.*
 
 ### Estimated Token Usage per Request
 - **Input tokens:** ~250–350 tokens (system prompt + schema instructions + 1 task description of ~10–150 words).
@@ -113,7 +113,7 @@ The **AI Task Priority Assistant** appears as a dedicated card on the main Probl
 - **Total per request:** ~300–440 tokens.
 
 ### Projected Cost Scenarios
-Using illustrative `gemini-2.5-flash` paid-tier rates (on the order of ~$0.15–$0.30 per 1M input tokens and ~$0.60–$2.50 per 1M output tokens; Google AI Studio also offers a rate-limited free tier for development/testing):
+Using illustrative `gemini-3.5-flash-lite` paid-tier rates (on the order of ~$0.15–$0.30 per 1M input tokens and ~$0.60–$2.50 per 1M output tokens; Google AI Studio also offers a rate-limited free tier for development/testing):
 - **1 evaluation run (14 test cases):** ~5,000–6,000 total tokens (~$0.001–$0.003 on paid tier, or $0 within free-tier limits).
 - **3 evaluation runs (Lab 8 testing):** ~18,000 total tokens (< $0.01).
 - **1,000 student classifications:** ~350k input + ~80k output tokens (~$0.10–$0.30 total).

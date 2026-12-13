@@ -17,6 +17,7 @@ import {
 } from '../utils/supabaseTasks';
 import AuthGate from '../components/AuthGate';
 import MotivationQuote from '../components/MotivationQuote';
+import TaskPriorityAssistant from '../components/TaskPriorityAssistant';
 import TaskHero from '../components/TaskHero';
 import TaskQueue from '../components/TaskQueue';
 import NewTaskModal from '../components/NewTaskModal';
@@ -418,6 +419,9 @@ export default function HomePage() {
 
         {/* Study Motivation Quote (fetched via server-side /api/quote) */}
         <MotivationQuote />
+
+        {/* AI Task Priority Assistant (Lab 8) */}
+        <TaskPriorityAssistant />
 
         {/* Main Hero Card (Today's Focus), Loading State, or Empty State */}
         {tasksLoading && tasks.length === 0 ? (
