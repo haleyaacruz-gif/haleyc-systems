@@ -10,7 +10,7 @@ Problem Tracker is a full-stack **Next.js (App Router)** web application built w
 
 - **Rendering & Execution Model:** Client UI components (`page.tsx`, `AuthGate.tsx`, `MotivationQuote.tsx`, `TaskPriorityAssistant.tsx`, `TaskHero.tsx`, `TaskQueue.tsx`, `NewTaskModal.tsx`) use `'use client'`, while external third-party calls to DummyJSON and Google Gemini execute exclusively inside server-side API route handlers (`app/src/app/api/`).
 - **Authentication & Persistence:** `AuthGate.tsx` manages email/password sign-in and account creation via `@supabase/supabase-js`. Authenticated users' tasks and sub-steps are stored in Supabase PostgreSQL (`public.tasks` and `public.sub_steps`) via `app/src/utils/supabaseTasks.ts` and protected by Row Level Security (`architecture/policies.sql`).
-- **Testing & CI:** Automated unit tests run with **Vitest** (`npm test` runs `vitest run`, passing 42 tests across 4 files) locally and on every `push` / `pull_request` via `.github/workflows/test.yml`.
+- **Testing & CI:** Automated unit tests run with **Vitest** (`npm test` runs `vitest run`, passing 45 tests across 4 files) locally and on every `push` / `pull_request` via `.github/workflows/test.yml`.
 
 ---
 
@@ -82,7 +82,7 @@ Problem Tracker is a full-stack **Next.js (App Router)** web application built w
 - **`app/vitest.config.ts`**: Configures Vitest in Node environment (`environment: 'node'`, `globals: true`).
 - **`app/tests/task.test.ts`** (16 tests): Covers Stories S1–S3, Supabase payload/mapping helpers, and `/api/quote` logic.
 - **`app/src/utils/storage.test.ts`** (7 tests): Covers `sortTasks()`, `getDueDateStatus()`, and `localStorage` fallback helpers.
-- **`app/src/utils/supabaseTasks.test.ts`** (9 tests): Covers Supabase task/sub-step CRUD functions with a mocked `SupabaseClient`.
+- **`app/src/utils/supabaseTasks.test.ts`** (12 tests): Covers Supabase task/sub-step CRUD functions and error logging with a mocked `SupabaseClient`.
 - **`app/src/utils/prioritize.test.ts`** (10 tests): Covers Zod request/response schemas, fence stripping, missing key (`500`), invalid input (`400`), valid Gemini parsing (`200`), upstream errors (`502`), and timeouts (`504`).
 
 ---

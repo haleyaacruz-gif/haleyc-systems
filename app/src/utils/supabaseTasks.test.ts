@@ -6,9 +6,11 @@ import {
   buildTaskInsertPayload,
   completeTaskInDb,
   createTaskInDb,
+  deleteTaskInDb,
   deriveTaskStatusFromSubSteps,
   fetchTasksForUser,
   mapDbTaskToTask,
+  seedSampleTasksInDb,
   toggleSubStepInDb,
 } from './supabaseTasks';
 
@@ -300,5 +302,61 @@ describe('supabaseTasks utilities (S1 & S3)', () => {
     expect(tasksEqId).toHaveBeenCalledWith('id', 'task-1');
     expect(stepsUpdate).toHaveBeenCalledWith({ is_completed: true });
     expect(stepsEqTaskId).toHaveBeenCalledWith('task_id', 'task-1');
+  });
+
+  it('S4: deletes a task by id via deleteTaskInDb and logs/throws on failure', async () => {
+    const eqSuccess = vi.fn().mockResolvedValue({ error: null });
+    const deleteSuccess = vi.fn().mockReturnValue({ eq: eqSuccess });
+    const fromSuccess = vi.fn().mockReturnValue({ delete: deleteSuccess });
+
+    await deleteTaskInDb({ from: fromSuccess } as unknown as SupabaseClient, 'task-99');
+    expect(fromSuccess).toHaveBeenCalledWith('tasks');
+    expect(eqSuccess).toHaveBeenCalledWith('id', 'task-99');
+
+    const dbError = { message: 'Delete denied by RLS', code: '42501', details: null, hint: null };
+    const eqFail = vi.fn().mockResolvedValue({ error: dbError });
+    const deleteFail = vi.fn().mockReturnValue({ eq: eqFail });
+    const fromFail = vi.fn().mockReturnValue({ delete: deleteFail });
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(
+      deleteTaskInDb({ from: fromFail } as unknown as SupabaseClient, 'task-99')
+    ).rejects.toThrow('Delete denied by RLS');
+    expect(consoleSpy).toHaveBeenCalledWith('Supabase deleteTaskInDb failed:', dbError);
+    consoleSpy.mockRestore();
+  });
+
+  it('S4: seeds sample tasks and sub-steps via seedSampleTasksInDb (with and without replaceExisting)', async () => {
+    const deleteEq = vi.fn().mockResolvedValue({ error: null });
+    const deleteTasks = vi.fn().mockReturnValue({ eq: deleteEq });
+
+    let insertedCount = 0;
+    const insertTaskSingle = vi.fn(async () => ({
+      data: { id: `seeded-task-${++insertedCount}` },
+      error: null,
+    }));
+    const insertTaskSelect = vi.fn().mockReturnValue({ single: insertTaskSingle });
+    const insertTask = vi.fn().mockReturnValue({ select: insertTaskSelect });
+
+    const insertSubSteps = vi.fn().mockResolvedValue({ error: null });
+    const fetchOrder = vi.fn().mockResolvedValue({ data: [], error: null });
+    const fetchSelect = vi.fn().mockReturnValue({ order: fetchOrder });
+
+    const from = vi.fn((table: string) => {
+      if (table === 'tasks') {
+        return { delete: deleteTasks, insert: insertTask, select: fetchSelect };
+      }
+      return { insert: insertSubSteps };
+    });
+    const mockSupabase = { from } as unknown as SupabaseClient;
+
+    await seedSampleTasksInDb(mockSupabase, 'user-1', false);
+    expect(deleteTasks).not.toHaveBeenCalled();
+    expect(insertTask).toHaveBeenCalledTimes(3);
+    expect(insertSubSteps).toHaveBeenCalledTimes(3);
+
+    await seedSampleTasksInDb(mockSupabase, 'user-1', true);
+    expect(deleteTasks).toHaveBeenCalledTimes(1);
+    expect(deleteEq).toHaveBeenCalledWith('user_id', 'user-1');
   });
 });

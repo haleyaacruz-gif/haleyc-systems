@@ -1,7 +1,7 @@
 # Lab 3: Practice Interview Notes
 
 **Interviewer:** Haley Cruz  
-**Practice Interviewee:**  T.N tam 
+**Practice Interviewee:** Classmate (Anonymized)  
 **Date & Duration:** November 17, 2026 (8-Minute Practice Interview)  
 **Context:** Managing college assignments, deadlines, and task organization
 
@@ -23,7 +23,6 @@
 
 ---
 
-## 2. Raw Interview Notes
 ## 3. Evidence Ladder
 
 - **[DID]** She currently uses her phone Calendar, Canvas Calendar, and Notes app to track assignments.

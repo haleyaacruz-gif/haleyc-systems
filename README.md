@@ -57,7 +57,7 @@ From the repository root:
 cd app
 npm test
 ```
-This runs the 4 Vitest suites (42 tests total; also executed automatically on `push` and `pull_request` by `.github/workflows/test.yml`):
+This runs the 4 Vitest suites (45 tests total; also executed automatically on `push` and `pull_request` by `.github/workflows/test.yml`):
 - `app/tests/task.test.ts` — Stories S1–S3, Supabase payload/mapping helpers, and `/api/quote` logic
 - `app/src/utils/storage.test.ts` — Priority/due-date sorting, urgency indicators, and storage fallback helpers
 - `app/src/utils/supabaseTasks.test.ts` — Supabase `tasks` and `sub_steps` CRUD operations

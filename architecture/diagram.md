@@ -41,4 +41,4 @@ flowchart LR
 | **Database & Persistence** | Browser `localStorage` (`problem_tracker_tasks_v1`) on one device | **Supabase PostgreSQL** (`public.tasks` and `public.sub_steps` via `supabaseTasks.ts`) with **Row Level Security** (`architecture/policies.sql`) |
 | **Server-Side APIs (`app/src/app/api/`)** | None | `GET /api/quote` (DummyJSON proxy with 5s `AbortController` timeout) and `POST /api/prioritize` (Google Gemini proxy with 10s timeout and Zod validation) |
 | **AI & Prompts** | None | Server-side prompt in `app/prompts/task-priority.ts` and UI card in `TaskPriorityAssistant.tsx` |
-| **Testing & CI** | 1 Vitest file (`app/tests/task.test.ts`), run manually | 4 Vitest files (42 tests total) run automatically on `push` and `pull_request` via `.github/workflows/test.yml` |
+| **Testing & CI** | 1 Vitest file (`app/tests/task.test.ts`), run manually | 4 Vitest files (45 tests total) + `tsc --noEmit` run automatically on `push` and `pull_request` via `.github/workflows/test.yml` |
