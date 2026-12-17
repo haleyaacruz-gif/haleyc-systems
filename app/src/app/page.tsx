@@ -367,9 +367,14 @@ export default function HomePage() {
           <div className="flex items-center gap-3">
             <span className="text-2xl">🎯</span>
             <div>
-              <h1 className="text-lg font-extrabold text-indigo-950">
-                Problem Tracker
-              </h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg font-extrabold text-indigo-950">
+                  Problem Tracker
+                </h1>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  CPSC 311 • Today Focus
+                </span>
+              </div>
               <p className="text-xs text-slate-500">
                 🗓️ {formattedToday}
               </p>
