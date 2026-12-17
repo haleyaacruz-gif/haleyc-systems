@@ -1,16 +1,16 @@
 # Codebase Analysis: Problem Tracker (`app/`)
 
-This document analyzes the actual source code of the **Problem Tracker** application in `/Users/haleyc/haleyc-systems/app/`.
+This document analyzes the current source code of **Problem Tracker** in `app/`.
 
 ---
 
 ## 1. Architecture Summary (Current State)
 
-Problem Tracker is currently a **100% client-side Next.js web application** built with React, TypeScript, and Tailwind CSS, and deployed on **Vercel** (`https://haleyc-systems.vercel.app`, linked in `README.md`).
+Problem Tracker is a full-stack **Next.js (App Router)** web application built with React, TypeScript, and Tailwind CSS, backed by **Supabase** (Auth + PostgreSQL with Row Level Security) and two **server-side Next.js API Route Handlers** (`/api/quote` and `/api/prioritize`).
 
-- **Rendering & Execution Model:** Every UI file in `app/src/` (`page.tsx`, `TaskHero.tsx`, `TaskQueue.tsx`, `NewTaskModal.tsx`) uses the `'use client'` directive. Vercel builds and serves the Next.js application bundle to the user's browser, where React renders the interface and handles all user interactions.
-- **Persistence:** There is **no backend API**, **no server-side database**, and **no authentication** in the current codebase (`app/src/app/api/` does not exist). All assignments and sub-steps are stored locally in the browser using `window.localStorage` under the key `'problem_tracker_tasks_v1'`.
-- **Testing:** Automated unit tests run locally with **Vitest** (`npm test` runs `vitest run`).
+- **Rendering & Execution Model:** Client UI components (`page.tsx`, `AuthGate.tsx`, `MotivationQuote.tsx`, `TaskPriorityAssistant.tsx`, `TaskHero.tsx`, `TaskQueue.tsx`, `NewTaskModal.tsx`) use `'use client'`, while external third-party calls to DummyJSON and Google Gemini execute exclusively inside server-side API route handlers (`app/src/app/api/`).
+- **Authentication & Persistence:** `AuthGate.tsx` manages email/password sign-in and account creation via `@supabase/supabase-js`. Authenticated users' tasks and sub-steps are stored in Supabase PostgreSQL (`public.tasks` and `public.sub_steps`) via `app/src/utils/supabaseTasks.ts` and protected by Row Level Security (`architecture/policies.sql`).
+- **Testing & CI:** Automated unit tests run with **Vitest** (`npm test` runs `vitest run`, passing 42 tests across 4 files) locally and on every `push` / `pull_request` via `.github/workflows/test.yml`.
 
 ---
 
@@ -18,11 +18,13 @@ Problem Tracker is currently a **100% client-side Next.js web application** buil
 
 | Category | Package / Tool | Version in `package.json` | Purpose |
 |---|---|---|---|
-| Framework | `next` | `^14.2.18` | Next.js App Router, build pipeline, and Vercel deployment |
-| UI Library | `react`, `react-dom` | `^18.3.1` | Component rendering and client-side state hooks (`useState`, `useEffect`) |
-| Language | `typescript` | `^5.6.3` | Static typing for `Task`, `SubStep`, `Priority`, and component props |
+| Framework | `next` | `^14.2.18` | Next.js App Router, client pages, and server API route handlers |
+| UI Library | `react`, `react-dom` | `^18.3.1` | Component rendering and React state/effect hooks |
+| Database & Auth | `@supabase/supabase-js` | `^2.120.0` | Browser Supabase Auth and PostgreSQL CRUD queries |
+| Validation | `zod` | `^4.6.7` | Request and structured AI JSON response validation |
+| Language | `typescript` | `^5.6.3` | Static typing across components, utils, and API routes |
 | Styling | `tailwindcss`, `postcss`, `autoprefixer` | `^3.4.15` | Utility-first styling (`tailwind.config.js`, `globals.css`) |
-| Testing | `vitest` | `^2.1.5` | Unit tests for sorting, due-date formatting, and validation rules |
+| Testing | `vitest` | `^2.1.5` | Unit test runner (`app/vitest.config.ts`) |
 
 *(Note: There is no custom `next.config.js` or `next.config.mjs` file in `app/`; Next.js uses its default configuration.)*
 
@@ -30,75 +32,64 @@ Problem Tracker is currently a **100% client-side Next.js web application** buil
 
 ## 3. Directory & File Breakdown
 
-### App Router & Entry Files (`app/src/app/`)
+### App Router Pages & API Routes (`app/src/app/`)
 
-- **`app/src/app/layout.tsx`**
-  - Exports `metadata` (`title: 'Problem Tracker — Today-Focused Student Planner'`) and the `RootLayout` component wrapping `{children}` and importing `./globals.css`.
-- **`app/src/app/globals.css`**
-  - Loads Tailwind CSS base, components, and utility styles.
+- **`app/src/app/layout.tsx` & `globals.css`**
+  - Exports `metadata` (`title: 'Problem Tracker — Today-Focused Student Planner'`) and `RootLayout` importing Tailwind styles.
 - **`app/src/app/page.tsx`** (`HomePage`, `'use client'`)
-  - Acts as the **root state controller** for the entire application.
-  - Manages four React state variables:
-    - `tasks: Task[]` — Full list of assignments loaded from `localStorage`.
-    - `activeTaskId: string | null` — ID of the assignment currently shown in the `"Today's Focus"` hero card.
-    - `isModalOpen: boolean` — Controls visibility of `NewTaskModal`.
-    - `mounted: boolean` — Prevents reading `localStorage` during server-side pre-rendering and shows `"Loading Problem Tracker..."` until browser hydration completes.
-  - Computes derived state on every render:
-    - `sortedTasks = sortTasks(tasks)`
-    - `activeTask` — Matches `activeTaskId`, or falls back to the first incomplete task in `sortedTasks`, or `sortedTasks[0]`, or `null`.
-    - `queuedTasks` — All `sortedTasks` except `activeTask`.
-  - Defines all state-mutation handlers:
-    - `handleAddTask(data)`
-    - `handleToggleSubStep(taskId, stepId)`
-    - `handleAddSubStep(taskId, text)`
-    - `handleCompleteTask(taskId)`
-    - `handleDeleteTask(taskId)`
-    - `handleResetSampleTasks()`
+  - Root controller managing `session`, `authLoading`, `tasksLoading`, `tasks`, `activeTaskId`, `isModalOpen`, and `dbError`.
+  - Handles missing Supabase config fallback, loading state, `AuthGate` when signed out, and the main workspace (`MotivationQuote`, `TaskPriorityAssistant`, `TaskHero`, `TaskQueue`, `NewTaskModal`).
+  - Uses optimistic UI updates with rollback on Supabase errors for sub-step toggles, task completion, and task deletion.
+- **`app/src/app/api/quote/route.ts`** (`GET /api/quote`, `dynamic = 'force-dynamic'`)
+  - Reads optional `?simulate=` query parameter and delegates to `fetchMotivationQuote()` in `src/utils/quote.ts`, returning `Cache-Control: no-store` responses.
+- **`app/src/app/api/prioritize/route.ts`** (`POST /api/prioritize`, `dynamic = 'force-dynamic'`)
+  - Parses JSON body (returning `400` on invalid JSON) and delegates to `prioritizeTaskWithGemini()` in `src/utils/prioritize.ts`, returning `Cache-Control: no-store` responses.
 
-### Data Types (`app/src/types/`)
+### Prompts (`app/prompts/`)
 
+- **`app/prompts/task-priority.ts`**
+  - Exports `TASK_PRIORITY_PROMPT_VERSION` (`'v1'`), `TASK_PRIORITY_SYSTEM_PROMPT`, and `buildTaskPriorityUserPrompt(description)` kept separate from UI and API plumbing.
+
+### Supabase Client & Data Types (`app/src/lib/`, `app/src/types/`)
+
+- **`app/src/lib/supabase.ts`**
+  - Exports `getSupabaseClient()`, caching a browser `SupabaseClient` when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set, or returning `null`.
 - **`app/src/types/task.ts`**
-  - `Priority`: `'High' | 'Medium' | 'Low'`
-  - `TaskStatus`: `'Todo' | 'In Progress' | 'Completed'`
-  - `SubStep`: `{ id: string; text: string; isCompleted: boolean; order: number }`
-  - `Task`: `{ id: string; title: string; description?: string; course?: string; dueDate?: string; priority: Priority; status: TaskStatus; createdAt: string; subSteps: SubStep[] }`
+  - Defines `Priority` (`'High' | 'Medium' | 'Low'`), `TaskStatus` (`'Todo' | 'In Progress' | 'Completed'`), `SubStep`, and `Task`.
 
-### Persistence & Business Logic (`app/src/utils/`)
+### Business Logic & API Helpers (`app/src/utils/`)
 
+- **`app/src/utils/supabaseTasks.ts`**
+  - Database row types (`DbTaskRow`, `DbSubStepRow`), input sanitizers (`sanitizeOptionalText`, `sanitizeDueDate`, `validateNonBlank`), payload builders (`buildTaskInsertPayload`, `buildSubStepInsertPayload`), mappers (`mapDbTaskToTask`, `mapDbSubStepToSubStep`), `deriveTaskStatusFromSubSteps()`, and async CRUD operations (`fetchTasksForUser`, `createTaskInDb`, `addSubStepInDb`, `toggleSubStepInDb`, `completeTaskInDb`, `deleteTaskInDb`, `seedSampleTasksInDb`).
 - **`app/src/utils/storage.ts`**
-  - `STORAGE_KEY = 'problem_tracker_tasks_v1'`
-  - `INITIAL_SAMPLE_TASKS: Task[]` — Three default sample college assignments (`Lab 4: Process Flowchart & UI Mockups`, `Problem Set 7: Mathematical Induction`, `Annotated Bibliography: Tech Ethics Paper`) seeded on first visit.
-  - `loadTasks(): Task[]` — Guards against SSR (`typeof window === 'undefined'`), reads JSON from `localStorage`, seeds `INITIAL_SAMPLE_TASKS` if no saved value exists, and safely catches JSON parse errors.
-  - `saveTasks(tasks: Task[]): void` — Guards against SSR and writes `JSON.stringify(tasks)` to `localStorage`.
-  - `sortTasks(tasks: Task[]): Task[]` — Pure sorting function ordering incomplete tasks before completed tasks, then weighting `PRIORITY_WEIGHT` (`High: 3`, `Medium: 2`, `Low: 1`), `dueDate` urgency, and `createdAt` (newest first).
-  - `getDueDateStatus(dueDate?: string): DueDateStatus` — Converts a `YYYY-MM-DD` due date into `{ text, isUrgent, isApproaching }` labels (`"No due date"`, `"Overdue by ..."`, `"Due Today"`, `"Due Tomorrow (11:59 PM)"`, `"Due in X days"`, or `"Due Mon D"`).
+  - Exports `INITIAL_SAMPLE_TASKS` (used by `seedSampleTasksInDb`), `sortTasks()`, `getDueDateStatus()`, and legacy `loadTasks()`/`saveTasks()` helpers.
+- **`app/src/utils/quote.ts`**
+  - Exports `fetchMotivationQuote()`, `parseDummyJsonQuote()`, and `resolveSimulationMode()` (`QUOTE_TIMEOUT_MS = 5000`, simulation restricted to `NODE_ENV === 'development'`).
+- **`app/src/utils/prioritize.ts`**
+  - Exports Zod schemas (`PrioritizeRequestSchema`, `PrioritizeResponseSchema`), `DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'`, `PRIORITIZE_TIMEOUT_MS = 10000`, `MAX_TASK_DESCRIPTION_LENGTH = 1000`, `extractJsonText()`, `parseGeminiCandidateText()`, `parsePrioritizeModelOutput()`, and `prioritizeTaskWithGemini()`.
 
 ### UI Components (`app/src/components/`)
 
-- **`app/src/components/TaskHero.tsx`** (`'use client'`)
-  - Renders the `"Today's Focus"` main card for `activeTask`.
-  - Displays priority badge, due-date urgency badge (via `getDueDateStatus`), course name, title, description, decomposition progress bar (`completedSteps`, `totalSteps`, `progressPercent`), and an `"All steps are completed!"` banner with a `"Mark Done"` button when `allStepsCompleted` is `true`.
-  - Highlights the first uncompleted sub-step with a `"Next Action"` badge (`nextActionStepId`).
-  - Includes an inline form (`handleAddStepSubmit`) that validates non-empty step text before calling `onAddSubStep`, plus `"✓ Complete entire assignment"` and `"Delete assignment"` actions.
-- **`app/src/components/TaskQueue.tsx`** (`'use client'`)
-  - Renders `"Queued for Later This Week"` for `queuedTasks` (returns `null` when empty).
-  - Shows each task's course, priority indicator, title, due-date status (`getDueDateStatus`), mini sub-step progress bar, a `"Switch Focus"` button (`onSelectFocus`), and a delete button (`onDeleteTask`).
-- **`app/src/components/NewTaskModal.tsx`** (`'use client'`)
-  - Modal form for creating a new assignment (`title`, `course`, `dueDate`, `priority`, `description`).
-  - `handleSubmit` validates that `title.trim()` is non-empty (showing `"Please enter a task title."` if empty), calls `onAddTask(...)`, resets local form state, and closes the modal.
+- **`AuthGate.tsx`**: Email/password Sign In and Create Account form backed by Supabase Auth.
+- **`MotivationQuote.tsx`**: Fetches `/api/quote` on load and on **`New Quote`** / **`Try Again`** click.
+- **`TaskPriorityAssistant.tsx`**: Textarea (`1000` char counter), **`Analyze Priority`** and **`Clear`** buttons, client-side validation, loading/error states, and Priority/Category/Explanation result card.
+- **`TaskHero.tsx`**: `"Today's Focus"` card with priority/urgency badges, decomposition progress bar, `"X/Y done"` pill, `"All steps are completed!"` banner, `"Next Action"` badge, inline step adder, and complete/delete buttons.
+- **`TaskQueue.tsx`**: `"Queued for Later This Week"` list with mini progress bars, **`Switch Focus`** button, and delete button.
+- **`NewTaskModal.tsx`**: Modal form for adding a new assignment with title validation, loading state (`Saving...`), and error display.
 
-### Automated Tests (`app/tests/`)
+### Automated Tests (`app/tests/` & `app/src/utils/*.test.ts`)
 
-- **`app/tests/task.test.ts`** and **`app/vitest.config.ts`**
-  - Runs in Node environment (`environment: 'node'`).
-  - Verifies data structures, title/sub-step validation logic, `sortTasks()` priority/due-date ordering, and `getDueDateStatus()` formatting against Stories S1, S2, and S3.
+- **`app/vitest.config.ts`**: Configures Vitest in Node environment (`environment: 'node'`, `globals: true`).
+- **`app/tests/task.test.ts`** (16 tests): Covers Stories S1–S3, Supabase payload/mapping helpers, and `/api/quote` logic.
+- **`app/src/utils/storage.test.ts`** (7 tests): Covers `sortTasks()`, `getDueDateStatus()`, and `localStorage` fallback helpers.
+- **`app/src/utils/supabaseTasks.test.ts`** (9 tests): Covers Supabase task/sub-step CRUD functions with a mocked `SupabaseClient`.
+- **`app/src/utils/prioritize.test.ts`** (10 tests): Covers Zod request/response schemas, fence stripping, missing key (`500`), invalid input (`400`), valid Gemini parsing (`200`), upstream errors (`502`), and timeouts (`504`).
 
 ---
 
-## 4. Current Strengths & Architectural Limits
+## 4. Environment Variables (`app/.env.example`)
 
-- **Strengths of v1:** Clean separation between React UI components (`src/components/`), state orchestration (`src/app/page.tsx`), TypeScript types (`src/types/task.ts`), and pure storage/sorting helpers (`src/utils/storage.ts`). Zero network latency and no login friction.
-- **Limitations of `localStorage` (Motivating Lab 6):**
-  - Data lives only inside one browser on one device—opening the Vercel URL on a phone or different computer will not show saved assignments.
-  - Clearing browser site data erases all tasks.
-  - There is no user authentication or server-side PostgreSQL storage yet.
+- `NEXT_PUBLIC_SUPABASE_URL` — Public Supabase project URL (browser + client queries).
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Public/publishable Supabase key (safe for browser because RLS enforces per-user access).
+- `GEMINI_API_KEY` — Server-only Google Gemini API key (read exclusively in `app/src/utils/prioritize.ts`, never prefixed with `NEXT_PUBLIC_`).
+- Optional `GEMINI_MODEL` — Optional server-side model override in `prioritize.ts` (defaults to `'gemini-3.5-flash-lite'`).

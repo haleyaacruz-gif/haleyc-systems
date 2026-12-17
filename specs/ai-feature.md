@@ -3,8 +3,8 @@
 **Project:** Problem Tracker  
 **Course:** CPSC 311 Systems Analysis & Design  
 **Lab:** Lab 8 — AI Feature Design, Evals, and Server-Side Integration  
-**Date:** December 12, 2026  
-**Status:** Draft Specification (Pre-Implementation)
+**Date:** December 12, 2026 (Updated December 16, 2026)  
+**Status:** Implemented (Verified via Vitest unit tests & 17 live evaluations in `specs/ai-eval-results.md`)
 
 ---
 
@@ -14,15 +14,14 @@
 Students using Problem Tracker often enter quick, unstructured task descriptions while juggling classes, part-time jobs, and personal errands. The **AI Task Priority Assistant** helps students quickly decide how urgent a task is and where it fits in their life without needing to manually analyze every item.
 
 ### Core Capabilities
-Given a free-text task description, the assistant uses a server-side call to **Google Gemini** (`gemini-3.5-flash-lite`) to:
+Given a free-text task description, the assistant uses a server-side call to **Google Gemini** (`DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'`, overridable via `GEMINI_MODEL`) to:
 1. Classify the task **Priority** as `Low`, `Medium`, or `High`.
 2. Classify the task **Category** as `School`, `Work`, `Personal`, or `Other`.
-3. Provide a **short explanation** (1–2 sentences) explaining why that priority and category make sense.
+3. Provide a **short explanation** explaining why that priority and category make sense.
 
 ### Scope & Alignment with Existing System
-- Works alongside existing Problem Tracker stories (`S1`–`S3` in `specs/user-stories.md`) without modifying or breaking Lab 1–7 database tables or flows.
+- Works alongside existing Problem Tracker stories (`S1`–`S5` in `specs/user-stories.md`) as a standalone triage card on the main workspace (`app/src/app/page.tsx`) without modifying or writing to the `public.tasks` or `public.sub_steps` database tables.
 - Uses the same `Priority` values (`High`, `Medium`, `Low`) defined in `app/src/types/task.ts` and `architecture/schema.sql`.
-- Because `public.tasks` in `architecture/schema.sql` does not currently store a `category` column, the assistant displays `category` and `explanation` in the UI card and optionally pre-fills the task description and suggested priority into the existing **New Task** modal.
 
 ---
 
@@ -30,7 +29,7 @@ Given a free-text task description, the assistant uses a server-side call to **G
 
 | Field | Type | Constraints | Notes |
 |---|---|---|---|
-| `description` | `string` | Required, trimmed, 1–1000 characters | Must contain at least one non-whitespace character. Requests over 1000 characters are rejected cleanly to bound prompt size and cost. |
+| `description` | `string` | Required, trimmed, 1–1000 characters | Enforced both in the UI (`TaskPriorityAssistant.tsx`) and on the server via `PrioritizeRequestSchema` (Zod). Requests over 1000 characters or blank/whitespace-only inputs are rejected with HTTP `400` before calling Gemini. |
 
 ### Example Inputs
 - `"CPSC 311 Lab 8 reflection and evals due tonight at 11:59 PM"`
@@ -41,80 +40,80 @@ Given a free-text task description, the assistant uses a server-side call to **G
 
 ## 3. Structured Output Specification
 
-The server-side API route (`POST /api/prioritize`) enforces **structured JSON output** from Google Gemini and validates the parsed response using **Zod** before sending data back to the browser.
+The server-side API route (`POST /api/prioritize`) requests **structured JSON output** from Google Gemini (`responseMimeType: 'application/json'` and `responseSchema`) and validates the parsed response using **Zod** (`PrioritizeResponseSchema` in `app/src/utils/prioritize.ts`) before returning data to the browser.
 
 ### Output Schema
 ```json
 {
   "priority": "High" | "Medium" | "Low",
   "category": "School" | "Work" | "Personal" | "Other",
-  "explanation": "string (1-2 concise sentences, max 240 characters)"
+  "explanation": "string (prompt targets < 240 chars; Zod enforces 1-300 chars)"
 }
 ```
 
 ### Field Definitions
 - **`priority`**:
-  - `High`: Urgent deadline (today/tomorrow), major exam/project/work deliverable, or high-impact consequence if missed.
-  - `Medium`: Important upcoming task or deadline within several days to a week, moderate impact.
-  - `Low`: Routine, flexible, no near-term deadline, or non-actionable/off-topic input.
+  - `High`: Due today or tomorrow, urgent exam/quiz/lab/submission, or major deadline with high consequences if missed.
+  - `Medium`: Important upcoming task due within several days to a week, or moderate impact without immediate emergency.
+  - `Low`: Routine errand, flexible timeline, no near-term deadline, or non-actionable/off-topic text.
 - **`category`**:
-  - `School`: Homework, labs, exams, studying, advising, group projects, course readings.
-  - `Work`: Shifts, meetings, manager requests, workplace tasks, job/internship applications.
-  - `Personal`: Errands, health, chores, bills, family/social commitments.
-  - `Other`: Anything unclear, unrelated, or off-topic.
-- **`explanation`**: Plain-language reasoning citing urgency/deadline and domain context (never includes raw stack traces or system prompt instructions).
+  - `School`: Homework, labs, exams, studying, classes, advising, group projects, readings, Canvas/university tasks.
+  - `Work`: Job shifts, workplace deliverables, manager emails, schedules, job/internship applications.
+  - `Personal`: Groceries, chores, health appointments, family/social plans, bills, personal errands.
+  - `Other`: Unclear, off-topic, trivia/chat questions, or gibberish text.
+- **`explanation`**: 1–2 concise sentences grounded in the user's input (prompt instructs under 240 characters; Zod enforces 1–300 trimmed characters).
 
 ---
 
 ## 4. User Experience (UX)
 
-### Placement (Option A — Dedicated Card on Main Page)
-The **AI Task Priority Assistant** appears as a dedicated card on the main Problem Tracker page (`app/src/app/page.tsx`) so students can test or triage any task description immediately without altering existing task list behavior:
+### Implemented Placement (`TaskPriorityAssistant.tsx` on `app/src/app/page.tsx`)
+For signed-in students, the **AI Task Priority Assistant** renders as a dedicated card directly above the `"Today's Focus"` hero card:
 
 1. **Idle State:**
-   - Displays a text area with a helpful placeholder (e.g., *"Describe a task, assignment, or errand..."*), character counter, and an **"Analyze Priority"** button.
+   - Displays a textarea (`id="ai-task-description"`, `maxLength={1050}`) with a placeholder example and live character counter (`{trimmedLength}/1000`).
+   - Displays an **"Analyze Priority"** submit button. When text, a result, or an error is present, a **"Clear"** button resets the input, result, and error state.
 2. **Loading State:**
-   - While waiting for `/api/prioritize`, the button shows a loading indicator (`"Analyzing..."`), inputs/submit button are disabled to prevent duplicate requests, and previous errors are cleared.
+   - While waiting for `POST /api/prioritize`, the button shows **"Analyzing..."** and the textarea and buttons are disabled to prevent duplicate requests.
 3. **Result State:**
-   - Displays color-coded badges for **Priority** (`High` / `Medium` / `Low`) and **Category** (`School` / `Work` / `Personal` / `Other`), plus the **short explanation**.
-   - Includes an optional **"Use in New Task"** button that opens `NewTaskModal` pre-populated with the description and suggested priority.
+   - Validates the HTTP response again on the client with `PrioritizeResponseSchema` and displays color-coded badges for **Priority** (`High` / `Medium` / `Low`) and **Category** (`School` / `Work` / `Personal` / `Other`), plus the **explanation** paragraph.
 4. **Error State:**
-   - Displays an inline, accessible error message (without crashing or hiding the student's existing tasks) and lets the student edit or retry.
+   - Displays an inline `role="alert"` error box without crashing or hiding the student's tasks, allowing the student to edit or retry.
 
 ---
 
 ## 5. Architecture, Security & Error Handling
 
 ### Server-Side Security Boundaries
-- **API Route:** `app/src/app/api/prioritize/route.ts` handles `POST` requests from the browser.
-- **Prompt Management:** System instructions live in `app/prompts/` (separated from UI components for easier prompt versioning and evaluation).
-- **Secret Handling:** `GEMINI_API_KEY` is stored exclusively in git-ignored `app/.env.local` and read only on the server via `process.env.GEMINI_API_KEY`. No `NEXT_PUBLIC_` prefix is used, ensuring the key is never bundled into browser JavaScript or pushed to GitHub.
-- **Validation:** Both request payload and model JSON output are validated with **Zod**.
+- **API Route:** `app/src/app/api/prioritize/route.ts` (`POST`, `dynamic = 'force-dynamic'`, `Cache-Control: no-store`).
+- **Business Logic & Validation:** `app/src/utils/prioritize.ts` (`prioritizeTaskWithGemini`, `PrioritizeRequestSchema`, `PrioritizeResponseSchema`, `extractJsonText`, `parseGeminiCandidateText`, `parsePrioritizeModelOutput`).
+- **Prompt Management:** `app/prompts/task-priority.ts` (`TASK_PRIORITY_PROMPT_VERSION = 'v1'`, `TASK_PRIORITY_SYSTEM_PROMPT`, `buildTaskPriorityUserPrompt`).
+- **Secret Handling:** `GEMINI_API_KEY` is stored in git-ignored `app/.env.local` (and Vercel environment settings for deployment) and read only on the server via `process.env.GEMINI_API_KEY`. No `NEXT_PUBLIC_` prefix is used.
 
-### Error Handling Matrix
-| Condition | HTTP Status | Server Behavior | User-Facing Message |
+### Implemented Error Handling Matrix
+| Condition | HTTP Status | Server Behavior | Returned Message |
 |---|---|---|---|
-| Empty, whitespace-only, or >1000 char input | `400` | Reject before calling Gemini | `"Please enter a task description (up to 1000 characters)."` |
-| Malformed JSON request body | `400` | Reject before calling Gemini | `"Invalid request format."` |
-| Missing `GEMINI_API_KEY` on server | `500` | Log server warning (no key value printed); return safe message | `"AI assistant is not configured yet. Please check server environment settings."` |
-| Gemini request times out (`AbortController`, e.g., 10s) | `504` | Abort upstream request | `"The AI request timed out. Please try again."` |
-| Gemini API error, rate limit, or invalid/non-Zod JSON output | `502` | Reject unvalidated payload | `"Could not analyze this task right now. Please try again."` |
-| Off-topic or gibberish input | `200` | Prompt instructs model to return `Low` / `Other` with safe explanation | Displays `Low` / `Other` and notes the input does not look like an actionable task. |
+| Malformed JSON request body | `400` | Reject in `route.ts` before calling Gemini | `"Invalid JSON request body."` |
+| Empty or whitespace-only `description` | `400` | Reject via `PrioritizeRequestSchema` before calling Gemini | `"Please enter a task description."` |
+| `description` > 1000 characters | `400` | Reject via `PrioritizeRequestSchema` before calling Gemini | `"Task description must be 1000 characters or fewer."` |
+| Missing `GEMINI_API_KEY` on server | `500` | Return safe config error without printing secret | `"AI assistant is not configured on the server. Add GEMINI_API_KEY to app/.env.local and restart the dev server."` |
+| Gemini `429` rate limit | `502` | Map upstream rate limit to safe message | `"AI rate limit reached. Please wait a moment and try again."` |
+| Other Gemini non-OK HTTP status | `502` | Map upstream failure to safe message | `"The AI service could not analyze your task right now. Please try again."` |
+| Malformed, empty, or non-Zod Gemini response | `502` | Reject unvalidated payload | `"Received an unexpected/empty response..."` or `"The AI response did not match the expected format. Please try again."` |
+| Gemini request timeout (`PRIORITIZE_TIMEOUT_MS = 10000`) | `504` | Abort upstream `fetch` via `AbortController` | `"The AI request timed out. Please try again."` |
+| Off-topic or gibberish input | `200` | Prompt instructs model to classify safely | Returns `Low` / `Other` with a short explanation |
 
 ---
 
-## 6. Preliminary Cost Estimate
+## 6. Verification, Evaluation & Cost Estimate
 
-> *Note: Preliminary estimate only, based on Google Gemini API token sizing for `gemini-3.5-flash-lite`. Verify current per-token rates and free-tier limits on the official Google AI for Developers pricing page before production deployment.*
+### Automated Tests & Live Evaluations
+- **Unit Tests:** `app/src/utils/prioritize.test.ts` runs 10 Vitest tests covering Zod input/output validation, markdown code-fence stripping, `400`/`500`/`200`/`502`/`504` handling with mocked `fetch`.
+- **Evaluation Dataset & Results:** `specs/ai-eval.csv` defines 14 test cases (`E01`–`E14`). `specs/ai-eval-results.md` records **17 live evaluations** against `POST /api/prioritize` (3 initial cases on Dec 12, 2026 + all 14 `E01`–`E14` cases on Dec 16, 2026, with 15 passing overall and 2 documented failures: `E02` priority mismatch and `E03` transient `502`).
 
-### Estimated Token Usage per Request
-- **Input tokens:** ~250–350 tokens (system prompt + schema instructions + 1 task description of ~10–150 words).
-- **Output tokens:** ~50–90 tokens (compact JSON with `priority`, `category`, and 1–2 sentence `explanation`).
-- **Total per request:** ~300–440 tokens.
+### Preliminary Cost Estimate
+> *Note: Estimate based on token sizing for `gemini-3.5-flash-lite`; verify current rates on Google AI for Developers pricing before scaling.*
 
-### Projected Cost Scenarios
-Using illustrative `gemini-3.5-flash-lite` paid-tier rates (on the order of ~$0.15–$0.30 per 1M input tokens and ~$0.60–$2.50 per 1M output tokens; Google AI Studio also offers a rate-limited free tier for development/testing):
-- **1 evaluation run (14 test cases):** ~5,000–6,000 total tokens (~$0.001–$0.003 on paid tier, or $0 within free-tier limits).
-- **3 evaluation runs (Lab 8 testing):** ~18,000 total tokens (< $0.01).
-- **1,000 student classifications:** ~350k input + ~80k output tokens (~$0.10–$0.30 total).
-- **Monthly estimate (50 active students × 20 classifications/month = 1,000 requests):** Under ~$0.30/month, with input length capped at 1,000 characters to prevent runaway token costs.
+- **Per request:** ~250–350 input tokens + ~50–90 output tokens (~300–440 tokens total; input capped at 1,000 characters).
+- **1 evaluation batch (14 cases):** ~5,000–6,000 tokens (< $0.01 on paid tier, or $0 within free-tier limits).
+- **Monthly estimate (50 students × 20 requests/month = 1,000 requests):** ~350k input + ~80k output tokens (under ~$0.30/month at illustrative flash-lite rates).
