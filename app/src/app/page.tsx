@@ -146,6 +146,7 @@ export default function HomePage() {
   }): Promise<{ ok: boolean; error?: string }> => {
     if (!supabase || !session?.user) {
       const msg = 'You must be signed in to add an assignment.';
+      console.error('handleAddTask blocked: missing Supabase client or authenticated user.');
       setDbError(msg);
       return { ok: false, error: msg };
     }
@@ -160,6 +161,7 @@ export default function HomePage() {
       return { ok: true };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to save assignment.';
+      console.error('handleAddTask failed:', err);
       setDbError(msg);
       return { ok: false, error: msg };
     }

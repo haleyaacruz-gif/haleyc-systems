@@ -41,6 +41,24 @@ const TASK_SELECT_COLUMNS =
 const SUB_STEP_SELECT_COLUMNS =
   'id, task_id, user_id, text, is_completed, step_order, created_at';
 
+interface SupabaseErrorLike {
+  message: string;
+  code?: string;
+  details?: string | null;
+  hint?: string | null;
+}
+
+/** Logs full Supabase error metadata to the console and throws an Error for UI handling. */
+function throwSupabaseError(operation: string, error: SupabaseErrorLike): never {
+  console.error(`Supabase ${operation} failed:`, {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  });
+  throw new Error(error.message);
+}
+
 /** Trims optional text fields and converts empty strings to null for PostgreSQL. */
 export function sanitizeOptionalText(value?: string | null): string | null {
   if (!value) return null;
@@ -152,7 +170,7 @@ export async function fetchTasksForUser(supabase: SupabaseClient): Promise<Task[
     .select(`${TASK_SELECT_COLUMNS}, sub_steps (${SUB_STEP_SELECT_COLUMNS})`)
     .order('created_at', { ascending: false });
 
-  if (error) throw new Error(error.message);
+  if (error) throwSupabaseError('fetchTasksForUser', error);
   return ((data ?? []) as DbTaskWithSubStepsRow[]).map(mapDbTaskToTask);
 }
 
@@ -168,7 +186,7 @@ export async function createTaskInDb(
     .select(TASK_SELECT_COLUMNS)
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throwSupabaseError('createTaskInDb', error);
   return mapDbTaskToTask({ ...(data as DbTaskRow), sub_steps: [] });
 }
 
@@ -186,7 +204,7 @@ export async function addSubStepInDb(
     .select(SUB_STEP_SELECT_COLUMNS)
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throwSupabaseError('addSubStepInDb', error);
   return mapDbSubStepToSubStep(data as DbSubStepRow);
 }
 
@@ -203,14 +221,14 @@ export async function toggleSubStepInDb(
     .eq('id', stepId)
     .eq('task_id', taskId);
 
-  if (stepError) throw new Error(stepError.message);
+  if (stepError) throwSupabaseError('toggleSubStepInDb (sub_steps)', stepError);
 
   const { error: taskError } = await supabase
     .from('tasks')
     .update({ status: nextTaskStatus })
     .eq('id', taskId);
 
-  if (taskError) throw new Error(taskError.message);
+  if (taskError) throwSupabaseError('toggleSubStepInDb (tasks)', taskError);
 }
 
 export async function completeTaskInDb(
@@ -222,14 +240,14 @@ export async function completeTaskInDb(
     .update({ status: 'Completed' })
     .eq('id', taskId);
 
-  if (taskError) throw new Error(taskError.message);
+  if (taskError) throwSupabaseError('completeTaskInDb (tasks)', taskError);
 
   const { error: stepsError } = await supabase
     .from('sub_steps')
     .update({ is_completed: true })
     .eq('task_id', taskId);
 
-  if (stepsError) throw new Error(stepsError.message);
+  if (stepsError) throwSupabaseError('completeTaskInDb (sub_steps)', stepsError);
 }
 
 export async function deleteTaskInDb(
@@ -237,7 +255,7 @@ export async function deleteTaskInDb(
   taskId: string
 ): Promise<void> {
   const { error } = await supabase.from('tasks').delete().eq('id', taskId);
-  if (error) throw new Error(error.message);
+  if (error) throwSupabaseError('deleteTaskInDb', error);
 }
 
 export async function seedSampleTasksInDb(
@@ -250,7 +268,7 @@ export async function seedSampleTasksInDb(
       .from('tasks')
       .delete()
       .eq('user_id', userId);
-    if (deleteError) throw new Error(deleteError.message);
+    if (deleteError) throwSupabaseError('seedSampleTasksInDb (delete)', deleteError);
   }
 
   for (const sample of INITIAL_SAMPLE_TASKS) {
@@ -268,7 +286,7 @@ export async function seedSampleTasksInDb(
       .select('id')
       .single();
 
-    if (taskError) throw new Error(taskError.message);
+    if (taskError) throwSupabaseError('seedSampleTasksInDb (tasks)', taskError);
 
     if (sample.subSteps.length > 0) {
       const stepRows = sample.subSteps.map(step => ({
@@ -279,7 +297,7 @@ export async function seedSampleTasksInDb(
         step_order: step.order,
       }));
       const { error: stepsError } = await supabase.from('sub_steps').insert(stepRows);
-      if (stepsError) throw new Error(stepsError.message);
+      if (stepsError) throwSupabaseError('seedSampleTasksInDb (sub_steps)', stepsError);
     }
   }
 

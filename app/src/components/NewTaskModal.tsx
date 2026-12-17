@@ -31,9 +31,16 @@ export default function NewTaskModal({
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<Priority>('High');
   const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleClose = () => {
+    setError(null);
+    setSubmitError(null);
+    onClose();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +49,7 @@ export default function NewTaskModal({
       return;
     }
     setError(null);
+    setSubmitError(null);
     setIsSubmitting(true);
     try {
       const result = await onAddTask({
@@ -61,7 +69,8 @@ export default function NewTaskModal({
           typeof result === 'object' && result !== null && result.error
             ? result.error
             : 'Failed to save assignment. Please try again.';
-        setError(message);
+        console.error('NewTaskModal save failed:', message);
+        setSubmitError(message);
         return;
       }
 
@@ -73,7 +82,9 @@ export default function NewTaskModal({
       setPriority('High');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save assignment.');
+      const message = err instanceof Error ? err.message : 'Failed to save assignment.';
+      console.error('NewTaskModal unexpected error:', err);
+      setSubmitError(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -88,7 +99,7 @@ export default function NewTaskModal({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             disabled={isSubmitting}
             className="text-slate-400 hover:text-slate-600 disabled:opacity-50 p-1 text-lg leading-none"
             aria-label="Close"
@@ -182,11 +193,20 @@ export default function NewTaskModal({
             />
           </div>
 
+          {submitError && (
+            <div
+              role="alert"
+              className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700"
+            >
+              Could not save assignment: {submitError}
+            </div>
+          )}
+
           {/* Form Actions */}
           <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 disabled:opacity-50 transition-colors"
             >

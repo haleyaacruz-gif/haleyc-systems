@@ -105,6 +105,36 @@ describe('supabaseTasks utilities (S1 & S3)', () => {
     expect(from).not.toHaveBeenCalled();
   });
 
+  it('S1 & S4: logs Supabase error details and throws when createTaskInDb fails (e.g., RLS denial)', async () => {
+    const dbError = {
+      message: 'new row violates row-level security policy for table "tasks"',
+      code: '42501',
+      details: null,
+      hint: null,
+    };
+    const single = vi.fn().mockResolvedValue({ data: null, error: dbError });
+    const select = vi.fn().mockReturnValue({ single });
+    const insert = vi.fn().mockReturnValue({ select });
+    const from = vi.fn().mockReturnValue({ insert });
+    const mockSupabase = { from } as unknown as SupabaseClient;
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(
+      createTaskInDb(mockSupabase, 'user-1', {
+        title: 'MIS Final Demo',
+        priority: 'High',
+      })
+    ).rejects.toThrow('new row violates row-level security policy for table "tasks"');
+
+    expect(consoleSpy).toHaveBeenCalledWith('Supabase createTaskInDb failed:', {
+      message: dbError.message,
+      code: '42501',
+      details: null,
+      hint: null,
+    });
+    consoleSpy.mockRestore();
+  });
+
   it('S1-AC4: fetches saved tasks and orders nested sub-steps by step_order', async () => {
     const dbRows = [
       {
